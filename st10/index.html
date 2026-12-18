@@ -1,0 +1,218 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Станция 10. Концерт для Тик-Така</title>
+<link rel="stylesheet" href="../shared/quest.css">
+<style>
+  body { background: radial-gradient(ellipse at 50% 0%, #6b1f3a 0%, #2a0f22 45%, #12081a 85%); }
+  #app { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 12px 2px; }
+  header .t { flex: 1; }
+  header small { font-family: "Pangolin"; color: var(--gold); font-size: 14px; letter-spacing: 1px; text-transform: uppercase; }
+  header h1 { margin: 0; font-size: clamp(24px, 7vw, 40px); }
+  main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 4px 12px; gap: 12px; }
+  .screen { display: none; width: 100%; max-width: 520px; flex-direction: column; align-items: center; gap: 12px; }
+  .screen.on { display: flex; }
+  #sc-start { margin: auto 0; gap: 18px; }
+
+  /* занавес-программка */
+  .prog { width: 100%; display: grid; gap: 6px; }
+  .num { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.07);
+         border: 2px solid rgba(255,255,255,.15); font-family: "Pangolin"; font-size: clamp(16px, 4.6vw, 20px); }
+  .num i { font-style: normal; font-size: 26px; width: 30px; text-align: center; }
+  .num span { flex: 1; } .num small { display: block; font-size: .75em; color: #d6b8c8; }
+  .num b { font-weight: normal; font-size: 24px; filter: grayscale(1) opacity(.4); }
+  .num.cur { border-color: var(--gold-l); background: rgba(255,217,138,.15); }
+  .num.done b { filter: none; }
+
+  /* сцена */
+  .stage { width: 100%; aspect-ratio: 16 / 9; border-radius: 16px; position: relative; overflow: hidden;
+           background: radial-gradient(ellipse at 50% 120%, #f6c35b 0%, #a3432a 35%, #3a1426 70%); box-shadow: inset 0 0 40px #000; }
+  .stage .curtain { position: absolute; top: 0; bottom: 0; width: 22%; background: repeating-linear-gradient(90deg, #8e0f2b 0 14px, #b5163a 14px 28px); }
+  .stage .curtain.l { left: 0; border-radius: 0 0 40% 0; } .stage .curtain.r { right: 0; border-radius: 0 0 0 40%; }
+  .bars { position: absolute; left: 24%; right: 24%; bottom: 10%; top: 18%; display: flex; align-items: flex-end; gap: 4%; }
+  .bars i { flex: 1; background: linear-gradient(0deg, #3BB273, #FFD23F, #E5293F); border-radius: 6px 6px 2px 2px; height: 4%; transition: height .08s; }
+  .stage .who { position: absolute; left: 0; right: 0; top: 6%; text-align: center; font-family: "Pangolin"; font-size: clamp(18px, 5vw, 26px);
+                text-shadow: 0 2px 6px #000; }
+  .meter { width: 100%; }
+  .meter .lbl { font-family: "Pangolin"; font-size: 18px; display: flex; justify-content: space-between; }
+  .meter .bar { height: 26px; border-radius: 13px; background: rgba(255,255,255,.12); overflow: hidden; border: 2px solid rgba(255,255,255,.3); }
+  .meter .bar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #FFD23F, #F28C28, #E5293F); transition: width .15s; }
+  .hidden { display: none !important; }
+
+  .btn { font-family: "Pangolin"; font-size: 21px; color: var(--night); background: var(--gold-l); border: none; border-radius: 40px;
+         padding: 12px 26px; box-shadow: 0 5px 0 #9C6B1E; cursor: pointer; }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #9C6B1E; }
+  .btn.ghost { background: transparent; color: var(--gold-l); border: 2px solid var(--gold); box-shadow: none; font-size: 17px; padding: 8px 18px; }
+  .clapbtn { font-size: 26px; }
+  .note { font-size: 14px; color: #d6b8c8; text-align: center; }
+
+  .prize { width: 34vmin; max-width: 190px; animation: spin 6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .bigtext { font-family: "Pangolin"; font-size: clamp(22px, 6vw, 30px); text-align: center; line-height: 1.3; }
+  .bigtext b { color: var(--gold-l); font-weight: normal; }
+  #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+
+  footer { display: flex; align-items: flex-end; gap: 8px; padding: 4px 10px calc(8px + env(safe-area-inset-bottom));
+           background: linear-gradient(180deg, rgba(18,8,26,0), rgba(18,8,26,.95) 30%); min-height: 84px; }
+  footer img { width: 62px; flex: none; }
+  #sub { font-family: "Pangolin"; font-size: clamp(15px, 4.2vw, 20px); line-height: 1.3; padding-bottom: 4px; }
+  #skip { position: fixed; right: 6px; bottom: 6px; z-index: 9; background: none; border: none; color: rgba(255,255,255,.2); font-size: 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<canvas id="confetti"></canvas>
+<div id="app">
+  <header><div class="t"><small>Станция 10 · Сцена</small><h1 class="title">Концерт для Тик-Така</h1></div></header>
+  <main>
+    <section class="screen on" id="sc-start">
+      <div class="bigtext">Антоша, ты ведущий!<br>Нажми, чтобы открыть занавес.</div>
+      <div class="big-btn" id="go" role="button" aria-label="Начать"><svg viewBox="0 0 10 10"><path d="M1 .5 9.5 5 1 9.5z" fill="#fff"/></svg></div>
+      <div class="note">Телефон попросит доступ к микрофону: разрешите, чтобы Тик-Так слышал аплодисменты.</div>
+    </section>
+
+    <section class="screen" id="sc-show">
+      <div class="stage"><div class="curtain l"></div><div class="curtain r"></div><div class="who" id="who"></div><div class="bars" id="bars"></div></div>
+      <div class="meter hidden" id="meter"><div class="lbl"><span>👏 Аплодисметр</span><span id="pct">0%</span></div><div class="bar"><i id="mbar"></i></div></div>
+      <button class="btn" id="act">Номер закончен! 👏</button>
+      <button class="btn clapbtn hidden" id="tapclap">👏 Хлоп!</button>
+      <div class="prog" id="prog"></div>
+    </section>
+
+    <section class="screen" id="sc-end">
+      <img class="prize" src="../shared/gears/gear-10.svg" alt="Серебряная шестерёнка">
+      <div class="bigtext">Шестерёнка&nbsp;10<br><b>в&nbsp;чехле от гитары</b>!</div>
+      <div class="note" style="font-size:17px">Рядом подсказка: пора к Главным Часам!</div>
+      <button class="btn ghost" id="again">↻ Ещё концерт</button>
+    </section>
+  </main>
+  <footer><img id="gnome" src="../shared/tiktak.svg" alt="Тик-Так"><div id="sub"></div></footer>
+</div>
+<button id="skip" title="Для ведущего: пропустить номер">⏭</button>
+
+<script src="lines.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const pick = a => a[Math.random() * a.length | 0];
+const noUlya = new URLSearchParams(location.search).get('ulya') === '0';
+
+/* ---------- снег ---------- */
+const cv = $('#snow'), cx = cv.getContext('2d'); const flakes = [];
+function resize() { for (const c of [cv, $('#confetti')]) { c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; } }
+addEventListener('resize', resize); resize();
+for (let i = 0; i < 50; i++) flakes.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, s: .0005 + Math.random() * .0012, w: Math.random() * 6 });
+(function snow(t) { cx.clearRect(0, 0, cv.width, cv.height); cx.fillStyle = 'rgba(255,255,255,.6)';
+  for (const f of flakes) { f.y += f.s; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); }
+    cx.beginPath(); cx.arc((f.x + Math.sin(t / 1500 + f.w) * .01) * cv.width, f.y * cv.height, f.r * devicePixelRatio, 0, 7); cx.fill(); }
+  requestAnimationFrame(snow); })(0);
+function confetti() { const c = $('#confetti'), x = c.getContext('2d'), P = [];
+  for (let i = 0; i < 160; i++) P.push({ x: Math.random() * c.width, y: -Math.random() * c.height, v: 2 + Math.random() * 4, r: Math.random() * 6, c: pick(['#ffcf3f', '#E5293F', '#3BB273', '#5BC0EB', '#8E5BD6', '#fff']) });
+  let n = 0; (function f() { x.clearRect(0, 0, c.width, c.height);
+    for (const p of P) { p.y += p.v * devicePixelRatio; p.x += Math.sin((p.y + p.r * 50) / 60) * 2; x.fillStyle = p.c; x.save(); x.translate(p.x, p.y); x.rotate(p.y / 40 + p.r); x.fillRect(-5, -3, 10, 6); x.restore(); }
+    if (++n < 400) requestAnimationFrame(f); else x.clearRect(0, 0, c.width, c.height); })(); }
+
+/* ---------- речь ---------- */
+const voice = new Audio(); let talkId = 0;
+function say(key) {
+  const id = ++talkId;
+  return new Promise(res => {
+    $('#sub').textContent = LINES[key] || ''; $('#gnome').classList.add('talking');
+    voice.pause(); voice.src = `audio/${key}.mp3`;
+    const done = () => { if (id === talkId) $('#gnome').classList.remove('talking'); voice.onended = voice.onerror = null; res(); };
+    voice.onended = done; voice.onerror = done; voice.play().catch(done);
+  });
+}
+
+/* ---------- звук и микрофон ---------- */
+let ac, an, buf, micOk = false;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+async function mic() {
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const c = audio(); an = c.createAnalyser(); an.fftSize = 1024; buf = new Float32Array(an.fftSize);
+    c.createMediaStreamSource(s).connect(an); micOk = true;
+  } catch (e) { micOk = false; }
+}
+let floor = .01;
+function level() {   // громкость 0..1 (RMS), плюс медленная подстройка под тишину в комнате
+  if (!micOk) return 0;
+  an.getFloatTimeDomainData(buf); let s = 0; for (const v of buf) s += v * v; const rms = Math.sqrt(s / buf.length);
+  floor = Math.min(.05, floor * .995 + rms * .005);
+  return rms;
+}
+function tone(f, t, d, type = 'triangle', vol = .2) { const c = audio(), o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .02);
+  g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .05); }
+function fanfare() { const t = audio().currentTime; [523, 659, 784, 1046, 784, 1046].forEach((f, i) => tone(f, t + i * .14, .4)); }
+
+/* эквалайзер на сцене: пляшет от микрофона (или сам по себе, если микрофона нет) */
+const bars = $('#bars'); bars.innerHTML = '<i></i>'.repeat(9); const B = [...bars.children];
+let lastLvl = 0;
+(function eq(t) { const l = level(); lastLvl = l;
+  B.forEach((b, i) => { const v = micOk ? Math.min(1, l * 9 * (0.6 + 0.4 * Math.sin(t / 120 + i * 1.7) ** 2)) : .15 + .12 * Math.sin(t / 300 + i);
+    b.style.height = (4 + v * 92) + '%'; });
+  requestAnimationFrame(eq); })(0);
+
+/* ---------- программа концерта ---------- */
+const NUMS = [
+  { ico: '❄️', who: 'Елисей', what: '«Сидят бойцы…» или песня из «Бременских музыкантов»', line: 'n1' },
+  noUlya ? { ico: '🎹', who: 'Сима и мама', what: 'песня под пианино', line: 'n2m' }
+         : { ico: '🎸', who: 'Сима и Уля', what: 'дуэт: пианино и гитара', line: 'n2' },
+  { ico: '🥁', who: 'Антоша', what: 'барабанное соло (кастрюли, ложки, коробки)', line: 'n3' },
+  { ico: '🎄', who: 'Вся семья', what: 'общая новогодняя песня', line: 'n4' },
+];
+function drawProg(cur) {
+  $('#prog').innerHTML = NUMS.map((n, i) => `<div class="num${i === cur ? ' cur' : ''}${i < cur ? ' done' : ''}"><i>${n.ico}</i><span>${n.who}<small>${n.what}</small></span><b>⭐</b></div>`).join('');
+}
+
+let skip = false;
+$('#skip').onclick = () => { skip = true; };
+const waitClick = el => new Promise(r => { el.onclick = () => { el.onclick = null; r(); }; const t = setInterval(() => { if (skip) { clearInterval(t); el.onclick = null; r(); } }, 200); });
+
+async function applause() {
+  const NEED = 3.0;   // секунд громких хлопков
+  $('#meter').classList.remove('hidden'); $('#act').classList.add('hidden');
+  if (!micOk) $('#tapclap').classList.remove('hidden');
+  let got = 0, last = performance.now(), nagged = performance.now();
+  $('#tapclap').onclick = () => { got += .35; };
+  await say('clap');
+  await new Promise(res => {
+    (function tick(now) {
+      const dt = (now - last) / 1000; last = now;
+      if (micOk && lastLvl > Math.max(.06, floor * 4)) got += dt;
+      const p = Math.min(1, got / NEED); $('#mbar').style.width = p * 100 + '%'; $('#pct').textContent = Math.round(p * 100) + '%';
+      if (p >= 1 || skip) return res();
+      if (now - nagged > 7000 && p < .6) { nagged = now; say('more'); }
+      requestAnimationFrame(tick);
+    })(performance.now());
+  });
+  skip = false; $('#tapclap').classList.add('hidden'); $('#meter').classList.add('hidden'); $('#mbar').style.width = '0';
+  fanfare(); await say(pick(['b1', 'b2', 'b3']));
+}
+
+async function show() {
+  $('#sc-start').classList.remove('on'); $('#sc-show').classList.add('on'); drawProg(0);
+  await say('intro');
+  for (let i = 0; i < NUMS.length; i++) {
+    drawProg(i); const n = NUMS[i];
+    $('#who').textContent = `${n.ico} ${n.who}`;
+    await say(n.line);
+    $('#act').classList.remove('hidden');
+    await waitClick($('#act')); skip = false;
+    await applause();
+  }
+  drawProg(NUMS.length);
+  $('#sc-show').classList.remove('on'); $('#sc-end').classList.add('on'); confetti(); fanfare();
+  await say('win');
+}
+$('#go').onclick = async () => { audio(); await mic(); show(); };
+$('#again').onclick = () => location.reload();
+Object.keys(LINES).forEach(k => { const a = new Audio(); a.preload = 'auto'; a.src = `audio/${k}.mp3`; });
+</script>
+</body>
+</html>
