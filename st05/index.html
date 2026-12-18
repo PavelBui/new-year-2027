@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Станция 5. Изнанка</title>
+<link rel="stylesheet" href="../shared/quest.css">
+<style>
+  body { background: radial-gradient(ellipse at 50% 30%, #1a1420 0%, #07060a 80%); }
+  #app { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 12px 2px; }
+  header .t { flex: 1; }
+  header small { font-family: "Pangolin"; color: #c9454f; font-size: 14px; letter-spacing: 1px; text-transform: uppercase; }
+  header h1 { margin: 0; font-size: clamp(26px, 7.5vw, 40px); color: #ff5a64; text-shadow: 0 0 12px rgba(255,40,60,.6); }
+  .prog { display: flex; gap: 6px; }
+  .prog i { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.08); display: grid; place-items: center;
+            border: 2px solid var(--c); opacity: .5; transition: all .4s; }
+  .prog i img { width: 18px; }
+  .prog i.cur { opacity: 1; transform: scale(1.15); }
+  .prog i.ok { opacity: 1; background: var(--c); }
+
+  main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 4px 8px; gap: 10px; }
+  .screen { display: none; width: 100%; max-width: 900px; flex-direction: column; align-items: center; gap: 10px; }
+  .screen.on { display: flex; }
+  #sc-start { margin: auto 0; gap: 18px; }
+
+  /* стена */
+  .wall { width: 100%; border-radius: 10px; padding: 8px 4px 10px; position: relative;
+          background:
+            radial-gradient(circle at 25% 25%, rgba(120,110,60,.35) 0 6%, transparent 7%) 0 0/46px 46px,
+            radial-gradient(circle at 75% 75%, rgba(150,90,60,.3) 0 5%, transparent 6%) 0 0/46px 46px,
+            linear-gradient(180deg, #4a4630, #38352a);
+          box-shadow: inset 0 0 60px rgba(0,0,0,.85); transition: filter .4s; }
+  .wall.dark { filter: brightness(.55); }
+  .wrow { position: relative; display: flex; justify-content: center; padding-top: 10px; }
+  .wrow svg.wire { position: absolute; left: 0; top: 2px; width: 100%; height: 16px; overflow: visible; }
+  .cell { flex: 0 0 calc(100% / 9.2); display: flex; flex-direction: column; align-items: center; cursor: pointer; position: relative; z-index: 1; }
+  .bulb { width: clamp(14px, 4.6vw, 30px); aspect-ratio: .78; border-radius: 50% 50% 45% 45%; background: var(--c);
+          filter: brightness(.28) saturate(.6); transition: filter .08s, box-shadow .08s; position: relative; }
+  .bulb::before { content: ""; position: absolute; left: 30%; right: 30%; top: -26%; height: 30%; background: #222; border-radius: 2px; }
+  .cell.on .bulb { filter: none; box-shadow: 0 0 8px 2px var(--c), 0 0 28px 6px var(--c); }
+  .cell b { font-family: "Pangolin"; font-weight: normal; color: #0b0b0b; font-size: clamp(26px, 8.4vw, 60px); line-height: 1.15;
+            transform: rotate(var(--r)); text-shadow: 0 0 1px #000; }
+  .wall.lit .cell b { color: #111; }
+  .cell:active b { transform: rotate(var(--r)) scale(.9); }
+  .wall.locked .cell { pointer-events: none; }
+
+  .who { font-family: "Pangolin"; font-size: clamp(17px, 4.8vw, 22px); display: flex; align-items: center; gap: 8px; }
+  .who i { width: 32px; height: 32px; border-radius: 50%; background: var(--c); display: grid; place-items: center; flex: none; }
+  .who i img { width: 20px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .row:empty { display: none; }
+  .nums { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; width: 100%; max-width: 460px; }
+  .nums button { font-family: "Pangolin"; font-size: clamp(26px, 8vw, 40px); padding: 4px 0; border-radius: 14px; border: none; cursor: pointer;
+                 background: #fff; color: var(--night); box-shadow: 0 4px 0 #8a93a6; }
+  .nums button.wrong { background: #ff9aa6; animation: no .1s linear 4; }
+  .nums button.right { background: var(--gold-l); }
+  @keyframes no { 50% { transform: translateX(-6px); } }
+  .typed { min-height: 50px; min-width: 240px; font-family: "Pangolin"; font-size: 34px; letter-spacing: 4px; color: #ffd98a;
+           border-bottom: 3px dashed #c9454f; text-align: center; }
+  .btn { font-family: "Pangolin"; font-size: 20px; color: var(--night); background: var(--gold-l); border: none; border-radius: 40px;
+         padding: 10px 22px; box-shadow: 0 5px 0 #9C6B1E; cursor: pointer; }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #9C6B1E; }
+  .btn.ghost { background: transparent; color: var(--gold-l); border: 2px solid var(--gold); box-shadow: none; }
+  .hide { display: none !important; }
+
+  .prize { width: 36vmin; max-width: 200px; animation: spin 6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .bigtext { font-family: "Pangolin"; font-size: clamp(22px, 6vw, 30px); text-align: center; line-height: 1.3; }
+  .bigtext b { color: var(--gold-l); font-weight: normal; }
+
+  footer { display: flex; align-items: flex-end; gap: 8px; padding: 4px 10px calc(8px + env(safe-area-inset-bottom));
+           background: linear-gradient(180deg, rgba(7,6,10,0), rgba(7,6,10,.95) 30%); min-height: 84px; }
+  footer img { width: 62px; flex: none; filter: drop-shadow(0 0 8px rgba(255,60,80,.5)); }
+  #sub { font-family: "Pangolin"; font-size: clamp(15px, 4.2vw, 20px); line-height: 1.3; padding-bottom: 4px; }
+  #skip { position: fixed; right: 6px; bottom: 6px; z-index: 9; background: none; border: none; color: rgba(255,255,255,.2);
+          font-size: 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div id="app">
+  <header>
+    <div class="t"><small>Станция 5 · Детская</small><h1 class="title">Изнанка</h1></div>
+    <div class="prog" id="prog">
+      <i style="--c:var(--c-elisey)"><img src="../shared/icons/elisey.svg" alt=""></i>
+      <i style="--c:var(--c-antosha)"><img src="../shared/icons/antosha.svg" alt=""></i>
+      <i style="--c:var(--c-sima)"><img src="../shared/icons/sima.svg" alt=""></i>
+      <i style="--c:var(--c-ulya)"><img src="../shared/icons/ulya.svg" alt=""></i>
+    </div>
+  </header>
+
+  <main>
+    <section class="screen on" id="sc-start">
+      <div class="bigtext">Выключите свет<br>и&nbsp;сядьте поближе…</div>
+      <div class="big-btn" id="go" role="button" aria-label="Начать"><svg viewBox="0 0 10 10"><path d="M1 .5 9.5 5 1 9.5z" fill="#fff"/></svg></div>
+      <div class="bigtext" style="font-size:20px">Елисей, нажми на&nbsp;кнопку!</div>
+    </section>
+
+    <section class="screen" id="sc-game">
+      <div class="who" id="who"></div>
+      <div class="wall locked dark" id="wall"></div>
+      <div class="nums hide" id="nums"></div>
+      <div class="typed hide" id="typed"></div>
+      <div class="row" id="actions"></div>
+    </section>
+
+    <section class="screen" id="sc-end">
+      <img class="prize" src="../shared/gears/gear-05.svg" alt="Голубая шестерёнка">
+      <div class="bigtext">Шестерёнка&nbsp;5<br><b>за&nbsp;шторой слева</b>!<br>Включайте свет!</div>
+      <button class="btn ghost" id="again">↻ Сначала</button>
+    </section>
+  </main>
+
+  <footer><img id="gnome" src="../shared/tiktak.svg" alt="Тик-Так"><div id="sub"></div></footer>
+</div>
+<button id="skip" title="Для ведущего: пропустить раунд">⏭</button>
+
+<script src="lines.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const noUlya = new URLSearchParams(location.search).get('ulya') === '0';
+
+/* ---------- пылинки «изнанки» (медленно летят вверх) ---------- */
+const cv = $('#snow'), cx = cv.getContext('2d'); const dust = [];
+function resize() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+addEventListener('resize', resize); resize();
+for (let i = 0; i < 45; i++) dust.push({ x: Math.random(), y: Math.random(), r: .6 + Math.random() * 1.6, s: .0002 + Math.random() * .0006, w: Math.random() * 6 });
+(function loop(t) { cx.clearRect(0, 0, cv.width, cv.height); cx.fillStyle = 'rgba(220,200,210,.35)';
+  for (const f of dust) { f.y -= f.s; if (f.y < -.02) { f.y = 1.02; f.x = Math.random(); }
+    cx.beginPath(); cx.arc((f.x + Math.sin(t / 2500 + f.w) * .02) * cv.width, f.y * cv.height, f.r * devicePixelRatio, 0, 7); cx.fill(); }
+  requestAnimationFrame(loop); })(0);
+
+/* ---------- речь ---------- */
+const voice = new Audio(); let talkId = 0;
+function say(key) {
+  const id = ++talkId;
+  return new Promise(res => {
+    $('#sub').textContent = LINES[key] || ''; $('#gnome').classList.add('talking');
+    voice.pause(); voice.src = `audio/${key}.mp3`;
+    const done = () => { if (id === talkId) $('#gnome').classList.remove('talking'); voice.onended = voice.onerror = null; res(); };
+    voice.onended = done; voice.onerror = done; voice.play().catch(done);
+  });
+}
+
+/* ---------- звук ---------- */
+let ac;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f, t, d, type = 'sine', vol = .25) { const c = audio(), o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01);
+  g.gain.setValueAtTime(vol, t + Math.max(.02, d - .03)); g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .05); }
+function drone() { // тихий тревожный гул на фоне
+  const c = audio(), g = c.createGain(), f = c.createBiquadFilter(); g.gain.value = .05; f.type = 'lowpass'; f.frequency.value = 420;
+  [55, 55.4, 82.4].forEach(fr => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = fr; o.connect(f); o.start(); });
+  const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = .08; lg.gain.value = 180; l.connect(lg).connect(f.frequency); l.start();
+  f.connect(g).connect(c.destination);
+}
+const sfx = {
+  buzz() { const t = audio().currentTime; tone(110, t, .12, 'sawtooth', .05); tone(880, t, .09, 'sine', .08); },
+  key() { tone(1250, audio().currentTime, .06, 'sine', .1); },
+  bad() { const t = audio().currentTime; tone(160, t, .3, 'square', .07); },
+  win() { const t = audio().currentTime; [392, 523, 659, 784].forEach((f, i) => tone(f, t + i * .13, .45, 'triangle', .2)); },
+};
+
+/* ---------- стена с алфавитом ---------- */
+const ABC = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
+const ROWS = [9, 8, 8, 8];
+const COLORS = { red: '#ff3b3b', yellow: '#ffd23f', blue: '#3b8bff', green: '#3bd16f', pink: '#ff6ad5' };
+const CYCLE = ['red', 'yellow', 'blue', 'green', 'pink'];
+const wall = $('#wall'); const cells = {};
+let k = 0;
+ROWS.forEach((n, r) => {
+  const row = document.createElement('div'); row.className = 'wrow';
+  let d = 'M0 5'; for (let i = 0; i < n * 2; i++) d += ` Q${(i + .5) * 50 / n} ${i % 2 ? 0 : 12} ${(i + 1) * 50 / n} 5`;
+  row.innerHTML = `<svg class="wire" viewBox="0 0 100 10" preserveAspectRatio="none"><path d="${d}" stroke="#1a1a12" stroke-width="1.2" fill="none" vector-effect="non-scaling-stroke"/></svg>`;
+  for (let i = 0; i < n; i++, k++) {
+    const ch = ABC[k], col = CYCLE[(k * 3 + r) % 5];
+    const c = document.createElement('div'); c.className = 'cell'; c.dataset.ch = ch; c.dataset.col = col;
+    c.style.setProperty('--c', COLORS[col]); c.style.setProperty('--r', `${(Math.random() * 14 - 7).toFixed(1)}deg`);
+    c.innerHTML = `<div class="bulb"></div><b>${ch}</b>`; row.appendChild(c); cells[ch] = c;
+  }
+  wall.appendChild(row);
+});
+const all = Object.values(cells);
+const off = () => all.forEach(c => c.classList.remove('on'));
+async function flicker(ms = 1500) { const end = performance.now() + ms;
+  while (performance.now() < end) { all.forEach(c => c.classList.toggle('on', Math.random() < .35)); sfx.buzz(); await sleep(60 + Math.random() * 90); }
+  off(); }
+async function blink(ch, ms = 1100) { const c = cells[ch]; c.classList.add('on'); sfx.buzz(); await sleep(ms); c.classList.remove('on'); }
+
+/* ввод буквами со стены */
+let typing = null;
+wall.addEventListener('click', e => { const c = e.target.closest('.cell'); if (!c || !typing) return;
+  sfx.key(); c.classList.add('on'); setTimeout(() => c.classList.remove('on'), 300); typing(c.dataset.ch); });
+
+/* ---------- ход игры ---------- */
+let skip = false;
+$('#skip').onclick = () => { skip = true; };
+const waitSkip = () => new Promise(res => { const t = setInterval(() => { if (skip) { clearInterval(t); res('skip'); } }, 200); });
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+function prog(i, done) { const p = [...$('#prog').children]; p.forEach((e, k) => { e.classList.toggle('cur', k === i); if (done && k <= i) e.classList.add('ok'); }); }
+function setup(who, icon, color, actions = []) {
+  $('#who').innerHTML = `<i style="--c:var(--c-${color})"><img src="../shared/icons/${icon}.svg" alt=""></i>${who}`;
+  const a = $('#actions'); a.innerHTML = '';
+  actions.forEach(([txt, fn, ghost, id]) => { const b = document.createElement('button'); b.className = 'btn' + (ghost ? ' ghost' : ''); b.textContent = txt; b.onclick = fn; if (id) b.id = id; a.appendChild(b); });
+  $('#nums').classList.add('hide'); $('#typed').classList.add('hide'); typing = null; wall.classList.add('locked');
+}
+
+// 1. Елисей: посчитай огоньки
+async function roundE() {
+  prog(0); setup('Елисей: посчитай огоньки', 'elisey', 'elisey');
+  await say('e_task');
+  const nums = $('#nums'); nums.classList.remove('hide');
+  const TASKS = [['red', 3, 'e_red'], ['blue', 5, 'e_blue'], ['green', 4, 'e_green']];
+  for (const [col, n, line] of TASKS) {
+    if (skip) break;
+    off();
+    const mine = shuffle(all.filter(c => c.dataset.col === col)).slice(0, n);
+    const others = shuffle(all.filter(c => c.dataset.col !== col)).slice(0, 3);
+    [...mine, ...others].forEach(c => c.classList.add('on')); sfx.buzz();
+    nums.innerHTML = Array.from({ length: 10 }, (_, i) => `<button>${i + 1}</button>`).join('');
+    await say(line);
+    const r = await Promise.race([waitSkip(), new Promise(res => {
+      nums.onclick = async e => { const b = e.target.closest('button'); if (!b) return;
+        if (+b.textContent === n) { b.classList.add('right'); nums.onclick = null; res(); }
+        else { b.classList.add('wrong'); sfx.bad(); setTimeout(() => b.classList.remove('wrong'), 500); await say('e_no'); }
+      };
+    })]);
+    nums.onclick = null; if (r === 'skip') break;
+    sfx.win(); await say(n === 4 ? 'e_done' : 'e_ok');
+  }
+  skip = false; off(); nums.classList.add('hide'); wall.classList.remove('dark');
+  await flicker(1200); prog(0, true);
+}
+
+// 2. Антоша: записывай буквы
+const SECRET = 'ЗА ШТОРОЙ';
+const mirror = s => [...s].map(ch => ABC.includes(ch) ? ABC[32 - ABC.indexOf(ch)] : ch).join('');
+let playing = 0;
+async function playMessage() {
+  const id = ++playing; off(); await flicker(700);
+  for (const ch of mirror(SECRET)) { if (id !== playing || skip) return; if (ch === ' ') { await sleep(1800); continue; } await blink(ch); await sleep(450); }
+  if (id === playing) await flicker(500);
+}
+async function roundA() {
+  prog(1);
+  let res; const next = new Promise(r => res = r);
+  setup('Антоша: записывай буквы', 'antosha', 'antosha', [['🔁 Повторить', () => playMessage(), true, 'a-rep'], ['Записал! →', () => res(), false, 'a-next']]);
+  $('#a-next').classList.add('hide');
+  await say('a_task');
+  await playMessage();
+  $('#a-next').classList.remove('hide');
+  await Promise.race([waitSkip(), next]);
+  playing++; skip = false; off(); await say('a_end'); prog(1, true);
+}
+
+// 3. Сима: переверни буквы
+async function roundS() {
+  prog(2);
+  setup('Сима: переверни буквы по ключу', 'sima', 'sima', [['⌫ Стереть', () => erase(), true], ['🔁 Послание', () => playMessage(), true]]);
+  await say('s_task');
+  await enterWord('ЗАШТОРОЙ', 's_no');
+  playing++; skip = false; off(); sfx.win(); await say('s_ok'); prog(2, true);
+}
+
+// 4. Уля / мама: азбука Морзе
+const MORSE = { 'С': '...', 'Л': '.-..', 'Е': '.', 'В': '.--', 'А': '.-' };
+async function playMorse(word = 'СЛЕВА') {
+  const id = ++playing; off(); await sleep(400); const U = 330;
+  for (const ch of word) { for (const s of MORSE[ch]) { if (id !== playing || skip) { off(); return; }
+      const d = s === '.' ? U : U * 3; all.forEach(c => c.classList.add('on')); tone(700, audio().currentTime, d / 1000, 'sine', .15);
+      await sleep(d); off(); await sleep(U); }
+    await sleep(U * 4); }
+}
+async function roundU() {
+  prog(3);
+  setup(noUlya ? 'Мама: азбука Морзе' : 'Уля: азбука Морзе', 'ulya', 'ulya', [['⌫ Стереть', () => erase(), true], ['🔁 Вспышки', () => playMorse(), true]]);
+  await say(noUlya ? 'u_task_mama' : 'u_task');
+  playMorse();
+  await enterWord('СЛЕВА', 'u_no');
+  playing++; skip = false; off(); prog(3, true);
+  sfx.win(); show('sc-end'); await say('u_ok');
+}
+
+// общий ввод: буквы со стены, стирание, проверка по длине
+let erase = () => {};
+function enterWord(answer, noLine) {
+  const box = $('#typed'); box.classList.remove('hide'); box.textContent = ''; wall.classList.remove('locked');
+  let word = '';
+  erase = () => { word = word.slice(0, -1); box.textContent = word; };
+  return Promise.race([waitSkip(), new Promise(res => {
+    typing = async ch => {
+      word += ch; box.textContent = word;
+      if (word === answer) { typing = null; wall.classList.add('locked'); res(); return; }
+      if (word.length >= answer.length) { const t = typing; typing = null; sfx.bad(); await say(noLine); word = ''; box.textContent = ''; typing = t; }
+    };
+  })]).then(() => { typing = null; erase = () => {}; });
+}
+
+async function game() {
+  show('sc-game'); drone();
+  await flicker(2000);
+  await say('intro');
+  await roundE(); await roundA(); await roundS(); await roundU();
+}
+$('#go').onclick = () => { audio(); game(); };
+$('#again').onclick = () => location.reload();
+Object.keys(LINES).forEach(k => { const a = new Audio(); a.preload = 'auto'; a.src = `audio/${k}.mp3`; });
+</script>
+</body>
+</html>
