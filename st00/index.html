@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Письмо от гнома Тик-Така</title>
+<link rel="stylesheet" href="../shared/quest.css">
+<style>
+  #app { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+  #stage { position: relative; flex: 1; min-height: 0; }
+  #subs {
+    min-height: 26vh; padding: 14px 18px calc(18px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, rgba(27,42,74,0) 0%, rgba(27,42,74,.92) 22%);
+    font-family: "Pangolin"; font-size: clamp(19px, 5.2vw, 30px); line-height: 1.3; text-align: center;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #subs span { transition: opacity .3s; }
+
+  /* --- элементы сцены: абсолютное позиционирование внутри #stage --- */
+  .el { position: absolute; transition: all .8s cubic-bezier(.3,1.4,.5,1); opacity: 0; pointer-events: none; }
+  .show { opacity: 1; pointer-events: auto; }
+
+  /* старт: конверт + кнопка */
+  #start { inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4vh; opacity: 1; pointer-events: auto; }
+  #start .envelope { width: min(70vw, 380px); }
+  #start .hint { font-family: "Pangolin"; font-size: clamp(20px, 5.5vw, 32px); color: var(--gold-l); }
+  body.playing #start { opacity: 0; transform: scale(.6) translateY(-20vh); pointer-events: none; }
+
+  #gnome { width: min(46vw, 260px); left: 50%; bottom: 2%; transform: translateX(-50%); }
+  body[data-scene="clock"] #gnome, body[data-scene="crash"] #gnome, body[data-scene="stopped"] #gnome {
+    width: min(42vw, 230px); left: 24%; }
+  body[data-scene="family"] #gnome, body[data-scene="tasks"] #gnome, body[data-scene="passport"] #gnome {
+    width: min(40vw, 220px); left: 22%; }
+  body[data-scene="next"] #gnome { width: min(40vw, 220px); left: 22%; }
+
+  #clock { width: min(56vw, 330px); left: 68%; top: 46%; transform: translate(-50%, -50%) scale(.2); }
+  #clock.show { transform: translate(-50%, -50%) scale(1); }
+  #clock.shake { animation: shake .12s linear 8; }
+  @keyframes shake { 25% { margin-left: -8px; rotate: -4deg; } 75% { margin-left: 8px; rotate: 4deg; } }
+  #clock.dead { filter: grayscale(.85) brightness(.8); }
+  #clock .min, #clock .hr { transform-origin: 100px 100px; }
+  #clock.ticking .min { animation: spin 4s linear infinite; }
+  #clock.ticking .hr  { animation: spin 48s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .gear { width: 13vmin; max-width: 80px; left: 68%; top: 46%; transform: translate(-50%,-50%) scale(.3); }
+  .gear.fly { opacity: 1; transition: all 1.3s cubic-bezier(.2,.8,.3,1); }
+
+  #stopped { left: 68%; top: 82%; transform: translateX(-50%); font-family: "Pangolin"; font-size: clamp(18px,5vw,28px);
+             color: #ff9aa8; white-space: nowrap; }
+
+  #family { right: 4%; top: 8%; width: 58%; display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
+  #family .chip { transform: translateX(60vw); transition: transform .7s cubic-bezier(.3,1.4,.5,1); }
+  #family.show .chip { transform: none; }
+  #family.show .chip:nth-child(2) { transition-delay: .7s; }
+  #family.show .chip:nth-child(3) { transition-delay: 1.4s; }
+  #family.show .chip:nth-child(4) { transition-delay: 2.1s; }
+
+  #tasks { right: 4%; top: 10%; width: 60%; display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  #tasks div { aspect-ratio: 1; border-radius: 22px; background: var(--c); display: grid; place-items: center;
+               box-shadow: 0 6px 0 rgba(0,0,0,.25); }
+  #tasks img { width: 55%; }
+
+  #passport { right: 5%; top: 6%; width: 55%; transform: rotate(6deg) scale(.4); }
+  #passport.show { transform: rotate(-4deg) scale(1); }
+
+  #next { right: 4%; top: 4%; width: 62%; text-align: center; }
+  #next .lbl { font-family: "Pangolin"; color: var(--gold); font-size: clamp(16px,4.4vw,24px); text-transform: uppercase; letter-spacing: 1px; }
+  #next .room { font-size: clamp(40px, 13vw, 76px); margin: 4px 0 8px; }
+  #next svg { width: 100%; max-width: 300px; animation: bob 2s ease-in-out infinite; }
+
+  #replay { position: absolute; left: 12px; top: 12px; z-index: 5; display: none; border: 2px solid var(--gold);
+            background: rgba(0,0,0,.25); color: var(--gold-l); border-radius: 30px; padding: 8px 16px;
+            font-family: "Pangolin"; font-size: 18px; cursor: pointer; }
+  body.done #replay { display: block; }
+</style>
+</head>
+<body data-scene="start">
+<canvas id="snow"></canvas>
+<div id="app">
+  <div id="stage">
+    <!-- СТАРТ -->
+    <div id="start" class="el">
+      <svg class="envelope bob" viewBox="0 0 300 200" aria-hidden="true">
+        <rect x="5" y="5" width="290" height="190" rx="14" fill="#FFF3D6" stroke="#E8B04A" stroke-width="6"/>
+        <path d="M5 20 L150 115 L295 20" fill="none" stroke="#E8B04A" stroke-width="6"/>
+        <circle cx="150" cy="115" r="30" fill="#C8102E" stroke="#7d0718" stroke-width="4"/>
+        <text x="150" y="125" text-anchor="middle" font-family="Marck Script" font-size="30" fill="#FFD98A">ТТ</text>
+        <text x="150" y="180" text-anchor="middle" font-family="Pangolin" font-size="17" fill="#1B2A4A">Срочно! От гнома Тик-Така</text>
+      </svg>
+      <div class="big-btn" id="play" role="button" aria-label="Слушать письмо">
+        <svg viewBox="0 0 10 10"><path d="M1 0.5 L9.5 5 L1 9.5 Z" fill="#fff"/></svg>
+      </div>
+      <div class="hint">Елисей, нажми на кнопку!</div>
+    </div>
+
+    <img id="gnome" class="el" src="../shared/tiktak.svg" alt="Гном Тик-Так">
+
+    <!-- Главные Новогодние Часы -->
+    <svg id="clock" class="el" viewBox="0 0 200 200" aria-hidden="true">
+      <defs><linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFE3A3"/><stop offset=".6" stop-color="#E8B04A"/><stop offset="1" stop-color="#9C6B1E"/></linearGradient></defs>
+      <circle cx="100" cy="100" r="94" fill="url(#gd)"/>
+      <circle cx="100" cy="100" r="80" fill="#FFF9EE" stroke="#9C6B1E" stroke-width="3"/>
+      <g id="ticks"></g>
+      <line class="hr" x1="100" y1="100" x2="100" y2="58" stroke="#1B2A4A" stroke-width="7" stroke-linecap="round"/>
+      <line class="min" x1="100" y1="100" x2="100" y2="34" stroke="#C8102E" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="100" cy="100" r="7" fill="#1B2A4A"/>
+    </svg>
+    <div id="gears"></div>
+    <div id="stopped" class="el">⏸ часы стоят…</div>
+
+    <div id="family" class="el">
+      <span class="chip" style="--c:var(--c-elisey)"><i><img src="../shared/icons/elisey.svg" alt=""></i>Елисей</span>
+      <span class="chip" style="--c:var(--c-antosha)"><i><img src="../shared/icons/antosha.svg" alt=""></i>Антоша</span>
+      <span class="chip" style="--c:var(--c-sima)"><i><img src="../shared/icons/sima.svg" alt=""></i>Сима</span>
+      <span class="chip ulya" style="--c:var(--c-ulya)"><i><img src="../shared/icons/ulya.svg" alt=""></i>Уля</span>
+    </div>
+
+    <div id="tasks" class="el">
+      <div style="--c:var(--c-elisey)"><img src="../shared/icons/elisey.svg" alt=""></div>
+      <div style="--c:var(--c-antosha)"><img src="../shared/icons/antosha.svg" alt=""></div>
+      <div style="--c:var(--c-sima)"><img src="../shared/icons/sima.svg" alt=""></div>
+      <div style="--c:var(--c-ulya)" class="ulya"><img src="../shared/icons/ulya.svg" alt=""></div>
+    </div>
+
+    <svg id="passport" class="el" viewBox="0 0 150 210" aria-hidden="true">
+      <rect x="2" y="2" width="146" height="206" rx="10" fill="#1B2A4A" stroke="#E8B04A" stroke-width="4"/>
+      <text x="75" y="30" text-anchor="middle" font-family="Marck Script" font-size="14" fill="#FFD98A">Паспорт помощника</text>
+      <circle cx="75" cy="115" r="58" fill="#FFF9EE" stroke="#E8B04A" stroke-width="5"/>
+      <g id="pslots"></g>
+      <image href="../shared/gears/gear-01.svg" x="62" y="44" width="26" height="26">
+        <animate attributeName="opacity" values="0;0;1" dur="2.5s" fill="freeze"/>
+      </image>
+    </svg>
+
+    <!-- подсказка: следующая станция -->
+    <div id="next" class="el">
+      <div class="lbl">Станция 1</div>
+      <div class="room title">Детская</div>
+      <svg viewBox="0 0 220 200" aria-hidden="true">
+        <!-- дверь -->
+        <rect x="40" y="10" width="140" height="185" rx="8" fill="#A0693E" stroke="#6B4022" stroke-width="5"/>
+        <rect x="58" y="28" width="104" height="66" rx="6" fill="none" stroke="#6B4022" stroke-width="4"/>
+        <rect x="58" y="108" width="104" height="70" rx="6" fill="none" stroke="#6B4022" stroke-width="4"/>
+        <circle cx="160" cy="104" r="7" fill="#E8B04A"/>
+        <!-- мишка -->
+        <g transform="translate(110 70)">
+          <circle cx="-17" cy="-22" r="9" fill="#C68A52"/><circle cx="17" cy="-22" r="9" fill="#C68A52"/>
+          <circle r="24" fill="#D9A066"/>
+          <ellipse cy="8" rx="11" ry="8" fill="#F3D3A8"/>
+          <circle cx="-8" cy="-5" r="3.5" fill="#1B2A4A"/><circle cx="8" cy="-5" r="3.5" fill="#1B2A4A"/>
+          <circle cy="4" r="4" fill="#1B2A4A"/>
+        </g>
+        <!-- машинка -->
+        <g transform="translate(110 150)">
+          <rect x="-34" y="-10" width="68" height="18" rx="6" fill="#F28C28"/>
+          <path d="M-18 -10 L-10 -24 H12 L20 -10z" fill="#5BC0EB"/>
+          <circle cx="-20" cy="10" r="8" fill="#1B2A4A"/><circle cx="20" cy="10" r="8" fill="#1B2A4A"/>
+        </g>
+        <!-- шестерёнка выглядывает -->
+        <image href="../shared/gears/gear-01.svg" x="150" y="150" width="50" height="50">
+          <animateTransform attributeName="transform" type="rotate" from="0 175 175" to="360 175 175" dur="6s" repeatCount="indefinite"/>
+        </image>
+      </svg>
+    </div>
+  </div>
+  <div id="subs"><span id="subtext"></span></div>
+</div>
+<button id="replay">↻ Ещё раз</button>
+
+<script src="lines.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const params = new URLSearchParams(location.search);
+const noUlya = params.get('ulya') === '0';           // ?ulya=0 — если Ули не будет дома
+if (noUlya) document.querySelectorAll('.ulya').forEach(e => e.remove());
+
+/* ---------- снег ---------- */
+const cv = $('#snow'), cx = cv.getContext('2d');
+let flakes = [];
+function resize() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+addEventListener('resize', resize); resize();
+for (let i = 0; i < 90; i++) flakes.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 3, s: .0006 + Math.random() * .0016, w: Math.random() * 6 });
+(function snow(t) {
+  cx.clearRect(0, 0, cv.width, cv.height); cx.fillStyle = 'rgba(255,255,255,.85)';
+  for (const f of flakes) {
+    f.y += f.s; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); }
+    const x = (f.x + Math.sin(t / 1500 + f.w) * .01) * cv.width;
+    cx.beginPath(); cx.arc(x, f.y * cv.height, f.r * devicePixelRatio, 0, 7); cx.fill();
+  }
+  requestAnimationFrame(snow);
+})(0);
+
+/* ---------- циферблат: риски, слоты паспорта ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+for (let i = 0; i < 12; i++) {
+  const a = i * Math.PI / 6, l = document.createElementNS(NS, 'line');
+  l.setAttribute('x1', 100 + 70 * Math.sin(a)); l.setAttribute('y1', 100 - 70 * Math.cos(a));
+  l.setAttribute('x2', 100 + 78 * Math.sin(a)); l.setAttribute('y2', 100 - 78 * Math.cos(a));
+  l.setAttribute('stroke', '#9C6B1E'); l.setAttribute('stroke-width', i % 3 ? 2 : 5);
+  $('#ticks').appendChild(l);
+}
+for (let i = 0; i < 10; i++) {
+  const a = i * Math.PI / 5, c = document.createElementNS(NS, 'circle');
+  c.setAttribute('cx', 75 + 42 * Math.sin(a)); c.setAttribute('cy', 115 - 42 * Math.cos(a)); c.setAttribute('r', 11);
+  c.setAttribute('fill', 'none'); c.setAttribute('stroke', '#B8822A'); c.setAttribute('stroke-dasharray', '3 2');
+  $('#pslots').appendChild(c);
+}
+/* 10 шестерёнок для «бабах» */
+const gearEls = [];
+for (let i = 1; i <= 10; i++) {
+  const g = document.createElement('img');
+  g.src = `../shared/gears/gear-${String(i).padStart(2, '0')}.svg`; g.className = 'el gear'; g.alt = '';
+  $('#gears').appendChild(g); gearEls.push(g);
+}
+
+/* ---------- сцены ---------- */
+const clock = $('#clock');
+function scene(name) {
+  document.body.dataset.scene = name;
+  const on = (sel, v) => $(sel).classList.toggle('show', v);
+  on('#gnome', name !== 'start');
+  on('#clock', ['clock', 'crash', 'stopped'].includes(name));
+  on('#stopped', name === 'stopped');
+  on('#family', name === 'family');
+  on('#tasks', name === 'tasks');
+  on('#passport', name === 'passport');
+  on('#next', name === 'next');
+  clock.classList.toggle('ticking', name === 'clock');
+  clock.classList.toggle('dead', name === 'stopped');
+  if (name === 'crash') {
+    clock.classList.add('shake');
+    setTimeout(() => {
+      clock.classList.remove('shake');
+      gearEls.forEach((g, i) => {
+        const a = Math.random() * Math.PI * 2, d = 30 + Math.random() * 45;
+        g.classList.add('fly');
+        g.style.left = `calc(68% + ${Math.cos(a) * d}vw)`; g.style.top = `calc(46% + ${Math.sin(a) * d}vh)`;
+        g.style.transform = `translate(-50%,-50%) scale(1) rotate(${720 * (Math.random() > .5 ? 1 : -1)}deg)`;
+        setTimeout(() => g.style.opacity = 0, 1800 + i * 60);
+      });
+    }, 900);
+  } else {
+    gearEls.forEach(g => { g.classList.remove('fly'); g.style.cssText = ''; });
+  }
+}
+
+/* ---------- проигрывание реплик ---------- */
+const audio = new Audio();
+const gnome = $('#gnome');
+const sub = $('#subtext');
+let idx = 0;
+function playLine() {
+  if (idx >= LINES.length) {
+    gnome.classList.remove('talking'); gnome.classList.add('bob');
+    document.body.classList.add('done'); return;
+  }
+  const ln = (noUlya && LINES[idx].alt) ? { ...LINES[idx], ...LINES[idx].alt } : LINES[idx];
+  scene(ln.scene);
+  sub.textContent = ln.text;
+  audio.src = `audio/${ln.id}.mp3`;
+  gnome.classList.add('talking'); gnome.classList.remove('bob');
+  audio.play().catch(() => {});
+}
+audio.addEventListener('ended', () => {
+  gnome.classList.remove('talking');
+  idx++; setTimeout(playLine, 650);
+});
+function start() {
+  document.body.classList.add('playing'); document.body.classList.remove('done');
+  idx = 0; setTimeout(playLine, 700);
+}
+$('#play').addEventListener('click', start);
+$('#replay').addEventListener('click', start);
+// предзагрузка звука
+LINES.forEach(l => { new Audio(`audio/${l.id}.mp3`).preload = 'auto'; });
+</script>
+</body>
+</html>

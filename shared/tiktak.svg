@@ -1,0 +1,103 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 520" width="400" height="520">
+  <defs>
+    <radialGradient id="face" cx="50%" cy="45%" r="60%">
+      <stop offset="0" stop-color="#FFE3CC"/><stop offset="1" stop-color="#F6C6A2"/>
+    </radialGradient>
+    <linearGradient id="hat" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#E5293F"/><stop offset="1" stop-color="#A50D22"/>
+    </linearGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3A9461"/><stop offset="1" stop-color="#22663F"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFD98A"/><stop offset="0.5" stop-color="#E8B04A"/><stop offset="1" stop-color="#B8822A"/>
+    </linearGradient>
+    <g id="gearSmall">
+      <path d="M0,-22 l5,0 2,7 6,3 7,-4 4,4 -4,7 3,6 7,2 0,5 -7,2 -3,6 4,7 -4,4 -7,-4 -6,3 -2,7 -5,0 -2,-7 -6,-3 -7,4 -4,-4 4,-7 -3,-6 -7,-2 0,-5 7,-2 3,-6 -4,-7 4,-4 7,4 6,-3z" transform="translate(-2.5,0)"/>
+    </g>
+  </defs>
+
+  <!-- shadow -->
+  <ellipse cx="200" cy="505" rx="120" ry="12" fill="#000" opacity="0.12"/>
+
+  <!-- boots -->
+  <path d="M128 470 q-30 6 -30 26 h78 v-30z" fill="#5A3A22"/>
+  <path d="M272 470 q30 6 30 26 h-78 v-30z" fill="#5A3A22"/>
+
+  <!-- legs -->
+  <rect x="140" y="430" width="44" height="48" rx="8" fill="#1B2A4A"/>
+  <rect x="216" y="430" width="44" height="48" rx="8" fill="#1B2A4A"/>
+
+  <!-- coat / body -->
+  <path d="M110 330 q90 -40 180 0 l22 115 q-112 22 -224 0z" fill="url(#coat)"/>
+  <!-- belt -->
+  <rect x="96" y="408" width="208" height="20" rx="4" fill="#5A3A22"/>
+  <rect x="184" y="404" width="32" height="28" rx="5" fill="none" stroke="url(#gold)" stroke-width="6"/>
+
+  <!-- arms -->
+  <path d="M118 340 q-45 30 -40 85" stroke="#2E7D4F" stroke-width="34" fill="none" stroke-linecap="round"/>
+  <path d="M282 340 q50 15 58 -20" stroke="#2E7D4F" stroke-width="34" fill="none" stroke-linecap="round"/>
+  <circle cx="80" cy="430" r="19" fill="url(#face)"/>
+  <circle cx="342" cy="312" r="19" fill="url(#face)"/>
+
+  <!-- big golden key in raised hand -->
+  <g transform="translate(342 300) rotate(-20)">
+    <rect x="-5" y="-95" width="10" height="80" rx="4" fill="url(#gold)"/>
+    <circle cx="0" cy="-110" r="22" fill="none" stroke="url(#gold)" stroke-width="10"/>
+    <rect x="5" y="-40" width="16" height="8" fill="url(#gold)"/>
+    <rect x="5" y="-26" width="11" height="8" fill="url(#gold)"/>
+  </g>
+
+  <!-- gear on chest -->
+  <g transform="translate(240 380) scale(0.9)" fill="url(#gold)">
+    <use href="#gearSmall"/>
+    <circle r="7" fill="#22663F"/>
+  </g>
+
+  <!-- beard -->
+  <path d="M120 250 q-10 95 80 125 q90 -30 80 -125 q-80 30 -160 0z" fill="#FFFFFF" stroke="#E3E8EF" stroke-width="3"/>
+  <path d="M160 300 q12 30 40 40 M240 300 q-12 30 -40 40 M200 300 v45" stroke="#E3E8EF" stroke-width="3" fill="none"/>
+
+  <!-- ears -->
+  <ellipse cx="118" cy="232" rx="16" ry="20" fill="#F6C6A2"/>
+  <ellipse cx="282" cy="232" rx="16" ry="20" fill="#F6C6A2"/>
+
+  <!-- face -->
+  <ellipse cx="200" cy="232" rx="82" ry="72" fill="url(#face)"/>
+
+  <!-- cheeks -->
+  <circle cx="148" cy="258" r="16" fill="#FF8FA0" opacity="0.55"/>
+  <circle cx="252" cy="258" r="16" fill="#FF8FA0" opacity="0.55"/>
+
+  <!-- eyes -->
+  <ellipse cx="168" cy="226" rx="11" ry="13" fill="#1B2A4A"/>
+  <ellipse cx="232" cy="226" rx="11" ry="13" fill="#1B2A4A"/>
+  <circle cx="172" cy="221" r="4" fill="#fff"/>
+  <circle cx="236" cy="221" r="4" fill="#fff"/>
+  <!-- brows -->
+  <path d="M150 202 q18 -12 34 -2" stroke="#E3E8EF" stroke-width="8" fill="none" stroke-linecap="round"/>
+  <path d="M216 200 q18 -10 34 2" stroke="#E3E8EF" stroke-width="8" fill="none" stroke-linecap="round"/>
+
+  <!-- monocle on right eye -->
+  <circle cx="232" cy="226" r="24" fill="#BFE6FF" fill-opacity="0.25" stroke="url(#gold)" stroke-width="6"/>
+  <path d="M254 238 q30 40 10 90 q-10 25 -30 30" stroke="#E8B04A" stroke-width="3" fill="none" stroke-dasharray="5 4"/>
+
+  <!-- mustache -->
+  <path d="M200 268 q-25 -12 -50 6 q25 18 50 0z" fill="#fff" stroke="#E3E8EF" stroke-width="2"/>
+  <path d="M200 268 q25 -12 50 6 q-25 18 -50 0z" fill="#fff" stroke="#E3E8EF" stroke-width="2"/>
+  <!-- nose -->
+  <ellipse cx="200" cy="255" rx="17" ry="15" fill="#F49A7E"/>
+  <ellipse cx="195" cy="250" rx="5" ry="4" fill="#fff" opacity="0.6"/>
+  <!-- smile -->
+  <path d="M184 288 q16 14 32 0" stroke="#A04A3A" stroke-width="5" fill="none" stroke-linecap="round"/>
+
+  <!-- hat -->
+  <path d="M112 186 q20 -120 150 -160 q40 -10 56 30 q-40 20 -36 80 q2 40 14 50z" fill="url(#hat)"/>
+  <!-- hat fur trim -->
+  <path d="M104 190 q96 -36 192 0 q8 18 -4 30 q-92 -30 -184 0 q-12 -12 -4 -30z" fill="#FFFFFF" stroke="#E3E8EF" stroke-width="3"/>
+  <!-- hat stars -->
+  <path d="M190 110 l4 9 10 1 -7 7 2 10 -9 -5 -9 5 2 -10 -7 -7 10 -1z" fill="#FFD98A"/>
+  <path d="M235 70 l3 6 7 1 -5 5 1 7 -6 -3 -6 3 1 -7 -5 -5 7 -1z" fill="#FFD98A"/>
+  <!-- pompom -->
+  <circle cx="318" cy="56" r="24" fill="#FFFFFF" stroke="#E3E8EF" stroke-width="3"/>
+</svg>

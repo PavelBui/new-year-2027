@@ -1,0 +1,45 @@
+/* Общий стиль веб-станций квеста «Гном Тик-Так» */
+@font-face { font-family: "Marck Script"; src: url("fonts/MarckScript-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "Pangolin"; src: url("fonts/Pangolin-Regular.ttf"); font-display: swap; }
+@font-face { font-family: "Nunito"; src: url("fonts/Nunito-Variable.ttf"); font-weight: 200 1000; font-display: swap; }
+
+:root {
+  --night: #1B2A4A; --night2: #2B3F6B; --gold: #E8B04A; --gold-l: #FFD98A;
+  --red: #C8102E; --green: #2E7D4F; --paper: #FFF9EE;
+  --c-elisey: #5BC0EB; --c-antosha: #F28C28; --c-sima: #8E5BD6; --c-ulya: #3BB273;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; }
+body {
+  font-family: "Nunito", sans-serif; color: #fff; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 110%, #3B5590 0%, var(--night2) 35%, var(--night) 75%);
+  user-select: none;
+}
+.title { font-family: "Marck Script", cursive; color: var(--gold-l); font-weight: normal; line-height: 1; }
+.hand { font-family: "Pangolin", cursive; }
+
+/* падающий снег (canvas#snow) */
+#snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+
+/* большая круглая кнопка — «для Елисея» */
+.big-btn {
+  width: 34vmin; height: 34vmin; max-width: 200px; max-height: 200px; border-radius: 50%;
+  border: 6px solid var(--gold-l); background: radial-gradient(circle at 35% 30%, #ff5a6e, var(--red));
+  box-shadow: 0 10px 0 #7d0718, 0 18px 30px rgba(0,0,0,.4);
+  display: grid; place-items: center; cursor: pointer; animation: pulse 1.4s ease-in-out infinite;
+}
+.big-btn:active { transform: translateY(8px); box-shadow: 0 2px 0 #7d0718; }
+.big-btn svg { width: 45%; height: 45%; margin-left: 8%; }
+@keyframes pulse { 50% { transform: scale(1.07); } }
+
+/* Тик-Так «говорит» — покачивание */
+.talking { animation: talk .5s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes talk { from { transform: rotate(-2deg) translateY(0); } to { transform: rotate(2deg) translateY(-6px); } }
+.bob { animation: bob 2.4s ease-in-out infinite; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+
+/* фишки игроков */
+.chip { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 6px; border-radius: 40px;
+        border: 3px solid var(--c); background: rgba(255,255,255,.1); font-family: "Pangolin"; font-size: 22px; }
+.chip i { width: 34px; height: 34px; border-radius: 50%; background: var(--c); display: grid; place-items: center; }
+.chip i img { width: 24px; }

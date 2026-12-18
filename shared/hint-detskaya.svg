@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 220 200" aria-hidden="true">
+        <!-- дверь -->
+        <rect x="40" y="10" width="140" height="185" rx="8" fill="#A0693E" stroke="#6B4022" stroke-width="5"/>
+        <rect x="58" y="28" width="104" height="66" rx="6" fill="none" stroke="#6B4022" stroke-width="4"/>
+        <rect x="58" y="108" width="104" height="70" rx="6" fill="none" stroke="#6B4022" stroke-width="4"/>
+        <circle cx="160" cy="104" r="7" fill="#E8B04A"/>
+        <!-- мишка -->
+        <g transform="translate(110 70)">
+          <circle cx="-17" cy="-22" r="9" fill="#C68A52"/><circle cx="17" cy="-22" r="9" fill="#C68A52"/>
+          <circle r="24" fill="#D9A066"/>
+          <ellipse cy="8" rx="11" ry="8" fill="#F3D3A8"/>
+          <circle cx="-8" cy="-5" r="3.5" fill="#1B2A4A"/><circle cx="8" cy="-5" r="3.5" fill="#1B2A4A"/>
+          <circle cy="4" r="4" fill="#1B2A4A"/>
+        </g>
+        <!-- машинка -->
+        <g transform="translate(110 150)">
+          <rect x="-34" y="-10" width="68" height="18" rx="6" fill="#F28C28"/>
+          <path d="M-18 -10 L-10 -24 H12 L20 -10z" fill="#5BC0EB"/>
+          <circle cx="-20" cy="10" r="8" fill="#1B2A4A"/><circle cx="20" cy="10" r="8" fill="#1B2A4A"/>
+        </g>
+        <!-- шестерёнка выглядывает -->
+        <image href="gears/gear-01.svg" x="150" y="150" width="50" height="50">
+          <animateTransform attributeName="transform" type="rotate" from="0 175 175" to="360 175 175" dur="6s" repeatCount="indefinite"/>
+        </image>
+      </svg>
