@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Станция 4. Наряди семью</title>
+<link rel="stylesheet" href="../shared/quest.css">
+<style>
+  #app { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 12px 4px; }
+  header .t { flex: 1; }
+  header small { font-family: "Pangolin"; color: var(--gold); font-size: 14px; letter-spacing: 1px; text-transform: uppercase; }
+  header h1 { margin: 0; font-size: clamp(26px, 7.5vw, 40px); }
+  .prog { display: flex; gap: 6px; }
+  .prog i { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.12); display: grid; place-items: center;
+            border: 2px solid var(--c); opacity: .5; transition: all .4s; }
+  .prog i img { width: 18px; }
+  .prog i.cur { opacity: 1; transform: scale(1.15); }
+  .prog i.ok { opacity: 1; background: var(--c); }
+
+  main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 4px 10px; gap: 8px; }
+  .screen { display: none; width: 100%; max-width: 560px; flex-direction: column; align-items: center; gap: 8px; }
+  .screen.on { display: flex; }
+  #sc-start { margin: auto 0; gap: 18px; }
+
+  .who { font-family: "Pangolin"; font-size: clamp(17px, 4.8vw, 22px); display: flex; align-items: center; gap: 8px; }
+  .who i { width: 32px; height: 32px; border-radius: 50%; background: var(--c); display: grid; place-items: center; flex: none; }
+  .who i img { width: 20px; }
+  .panel { width: 100%; background: var(--paper); color: var(--night); border-radius: 14px; padding: 8px 12px;
+           font-size: clamp(14px, 3.9vw, 17px); line-height: 1.3; }
+  .panel:empty { display: none; }
+  .panel ol { margin: 0; padding-left: 20px; }
+  .panel li + li { margin-top: 4px; }
+  .panel b { color: var(--c-antosha); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+  .row:empty { display: none; }
+
+  /* семья */
+  .family { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px 8px; width: 100%; transition: filter .3s; }
+  .person { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+  .person svg { width: 100%; display: block; overflow: visible; }
+  .person span { font-family: "Pangolin"; font-size: clamp(14px, 4vw, 18px); margin-top: -2px; }
+  .person:active svg { transform: scale(.95); }
+  .person.wrong svg { animation: no .1s linear 4; }
+  .person.right span { color: var(--gold-l); }
+  .person.right .ring { stroke: var(--gold-l); stroke-width: 18; }
+  @keyframes no { 50% { transform: translateX(-8px); } }
+  .family.locked { pointer-events: none; }
+  .family.photo { filter: sepia(.35) contrast(1.05); }
+  .flash { position: fixed; inset: 0; background: #fff; z-index: 8; pointer-events: none; opacity: 0; }
+  .flash.go { animation: flash .5s ease-out; }
+  @keyframes flash { from { opacity: .9; } to { opacity: 0; } }
+  .count { font-family: "Pangolin"; font-size: 22px; color: var(--gold-l); min-height: 26px; }
+  .pop { animation: pop .35s ease-out; transform-box: fill-box; transform-origin: 50% 50%; }
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } }
+
+  /* поднос с нарядами */
+  .tray { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; width: 100%; }
+  .tray.hide { display: none; }
+  .tray button { aspect-ratio: 1; border-radius: 12px; border: 3px solid rgba(255,255,255,.25); background: rgba(255,255,255,.12);
+                 padding: 4px; cursor: pointer; display: grid; place-items: center; color: #fff; font-family: "Pangolin"; font-size: 12px; }
+  .tray button svg { width: 100%; height: 100%; }
+  .tray button.sel { border-color: var(--gold-l); background: rgba(255,217,138,.3); transform: scale(1.08); }
+  .tray .erase { font-size: 11px; line-height: 1.1; }
+  .tray .erase.off { visibility: hidden; }
+
+  .btn { font-family: "Pangolin"; font-size: 20px; color: var(--night); background: var(--gold-l); border: none; border-radius: 40px;
+         padding: 10px 22px; box-shadow: 0 5px 0 #9C6B1E; cursor: pointer; }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #9C6B1E; }
+  .btn.ghost { background: transparent; color: var(--gold-l); border: 2px solid var(--gold); box-shadow: none; }
+
+  .prize { width: 36vmin; max-width: 200px; animation: spin 6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .bigtext { font-family: "Pangolin"; font-size: clamp(22px, 6vw, 30px); text-align: center; line-height: 1.3; }
+  .bigtext b { color: var(--gold-l); font-weight: normal; }
+
+  footer { display: flex; align-items: flex-end; gap: 8px; padding: 4px 10px calc(8px + env(safe-area-inset-bottom));
+           background: linear-gradient(180deg, rgba(27,42,74,0), rgba(27,42,74,.95) 30%); min-height: 84px; }
+  footer img { width: 62px; flex: none; }
+  #sub { font-family: "Pangolin"; font-size: clamp(15px, 4.2vw, 20px); line-height: 1.3; padding-bottom: 4px; }
+  #skip { position: fixed; right: 6px; bottom: 6px; z-index: 9; background: none; border: none; color: rgba(255,255,255,.25);
+          font-size: 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+
+<!-- наряды: координаты в системе портрета 400×400 (глаза на y=190, лицо x 120..280) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="a-hatR">
+      <path d="M96 124 C104 44 170 -8 250 -6 C304 -4 340 24 354 74 C334 50 306 44 288 50 C300 76 306 100 306 124 Z" fill="#E5293F"/>
+      <path d="M250 -6 C304 -4 340 24 354 74 C334 50 306 44 288 50 C276 26 262 10 250 -6Z" fill="#B8132B"/>
+      <circle cx="354" cy="78" r="24" fill="#fff"/>
+      <rect x="82" y="102" width="236" height="44" rx="22" fill="#fff"/>
+      <rect x="82" y="102" width="236" height="44" rx="22" fill="none" stroke="#dbe3ee" stroke-width="3"/>
+    </g>
+    <g id="a-hatG">
+      <path d="M100 116 C118 50 92 0 34 -34 C130 -26 240 12 300 116 Z" fill="#3BB273"/>
+      <path d="M34 -34 C130 -26 240 12 300 116 L250 116 C210 40 130 -10 34 -34Z" fill="#2E9A60"/>
+      <path d="M84 108 H316 V132 L299 152 L282 132 L265 152 L248 132 L231 152 L214 132 L197 152 L180 132 L163 152 L146 132 L129 152 L112 132 L95 152 L84 132 Z" fill="#E5293F"/>
+      <circle cx="34" cy="-32" r="17" fill="#FFD23F" stroke="#C79A00" stroke-width="4"/>
+      <circle cx="34" cy="-26" r="4" fill="#7a5c00"/>
+    </g>
+    <g id="a-crown">
+      <path d="M108 136 L96 36 L150 84 L200 14 L250 84 L304 36 L292 136 Z" fill="#FFD23F" stroke="#C79A00" stroke-width="6" stroke-linejoin="round"/>
+      <rect x="102" y="110" width="196" height="30" rx="8" fill="#F4B400" stroke="#C79A00" stroke-width="5"/>
+      <circle cx="150" cy="125" r="9" fill="#2F5DD3"/><circle cx="200" cy="125" r="11" fill="#E5293F"/><circle cx="250" cy="125" r="9" fill="#3BB273"/>
+      <circle cx="96" cy="34" r="10" fill="#fff"/><circle cx="200" cy="12" r="11" fill="#fff"/><circle cx="304" cy="34" r="10" fill="#fff"/>
+    </g>
+    <g id="a-antlers">
+      <g stroke="#8B5A2B" stroke-width="16" stroke-linecap="round" fill="none">
+        <path d="M150 112 C140 64 118 30 84 -10"/><path d="M130 58 L74 46"/><path d="M110 24 L118 -26"/><path d="M142 78 L172 34"/>
+        <path d="M250 112 C260 64 282 30 316 -10"/><path d="M270 58 L326 46"/><path d="M290 24 L282 -26"/><path d="M258 78 L228 34"/>
+      </g>
+      <path d="M104 132 Q200 76 296 132" stroke="#6B4022" stroke-width="13" fill="none" stroke-linecap="round"/>
+      <circle cx="200" cy="244" r="19" fill="#E5293F"/><circle cx="194" cy="238" r="6" fill="#ff9aa6"/>
+    </g>
+    <g id="a-beard">
+      <path d="M108 236 C96 300 126 384 200 404 C274 384 304 300 292 236 C276 280 244 300 200 300 C156 300 124 280 108 236 Z" fill="#fff" stroke="#dbe3ee" stroke-width="4"/>
+      <path d="M150 330 q10 14 0 28 M200 336 q10 16 0 32 M250 330 q-10 14 0 28" stroke="#dbe3ee" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M200 266 C180 246 138 250 126 280 C152 270 176 284 200 276 C224 284 248 270 274 280 C262 250 220 246 200 266Z" fill="#fff" stroke="#dbe3ee" stroke-width="4"/>
+    </g>
+    <g id="a-glasses">
+      <path d="M126 184 L96 172 M274 184 L304 172" stroke="#2F5DD3" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="160" cy="190" r="34" fill="rgba(140,200,255,.28)" stroke="#2F5DD3" stroke-width="9"/>
+      <circle cx="240" cy="190" r="34" fill="rgba(140,200,255,.28)" stroke="#2F5DD3" stroke-width="9"/>
+      <path d="M193 186 Q200 176 207 186" stroke="#2F5DD3" stroke-width="7" fill="none"/>
+      <path d="M144 176 l10 -6 M224 176 l10 -6" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <clipPath id="face-clip"><circle cx="200" cy="200" r="196"/></clipPath>
+  </defs>
+</svg>
+
+<div id="app">
+  <header>
+    <div class="t"><small>Станция 4 · Спальня</small><h1 class="title">Наряди семью</h1></div>
+    <div class="prog" id="prog">
+      <i style="--c:var(--c-elisey)"><img src="../shared/icons/elisey.svg" alt=""></i>
+      <i style="--c:var(--c-antosha)"><img src="../shared/icons/antosha.svg" alt=""></i>
+      <i style="--c:var(--c-sima)"><img src="../shared/icons/sima.svg" alt=""></i>
+      <i style="--c:var(--c-ulya)"><img src="../shared/icons/ulya.svg" alt=""></i>
+    </div>
+  </header>
+
+  <main>
+    <section class="screen on" id="sc-start">
+      <div class="big-btn" id="go" role="button" aria-label="Начать"><svg viewBox="0 0 10 10"><path d="M1 .5 9.5 5 1 9.5z" fill="#fff"/></svg></div>
+      <div class="bigtext">Елисей, нажми на&nbsp;кнопку!</div>
+    </section>
+
+    <section class="screen" id="sc-game">
+      <div class="who" id="who"></div>
+      <div class="panel" id="panel"></div>
+      <div class="count" id="count" hidden></div>
+      <div class="family" id="family"></div>
+      <div class="tray" id="tray"></div>
+      <div class="row" id="actions"></div>
+    </section>
+
+    <section class="screen" id="sc-end">
+      <img class="prize" src="../shared/gears/gear-04.svg" alt="Зелёная шестерёнка">
+      <div class="bigtext">Шестерёнка&nbsp;4 спряталась<br>под <b>маминой подушкой</b>!</div>
+      <div class="row"><button class="btn" id="free">🎩 Наряжать дальше</button><button class="btn ghost" id="again">↻ Сначала</button></div>
+    </section>
+  </main>
+
+  <footer><img id="gnome" src="../shared/tiktak.svg" alt="Тик-Так"><div id="sub"></div></footer>
+</div>
+<div class="flash" id="flash"></div>
+<button id="skip" title="Для ведущего: пропустить раунд">⏭</button>
+
+<script src="lines.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const noUlya = new URLSearchParams(location.search).get('ulya') === '0';
+
+/* ---------- снег ---------- */
+const cv = $('#snow'), cx = cv.getContext('2d'); const flakes = [];
+function resize() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+addEventListener('resize', resize); resize();
+for (let i = 0; i < 60; i++) flakes.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, s: .0005 + Math.random() * .0012, w: Math.random() * 6 });
+(function snow(t) { cx.clearRect(0, 0, cv.width, cv.height); cx.fillStyle = 'rgba(255,255,255,.7)';
+  for (const f of flakes) { f.y += f.s; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); }
+    cx.beginPath(); cx.arc((f.x + Math.sin(t / 1500 + f.w) * .01) * cv.width, f.y * cv.height, f.r * devicePixelRatio, 0, 7); cx.fill(); }
+  requestAnimationFrame(snow); })(0);
+
+/* ---------- речь Тик-Така ---------- */
+const voice = new Audio();
+let talkId = 0;
+function say(key) {
+  const id = ++talkId;
+  return new Promise(res => {
+    $('#sub').textContent = LINES[key] || '';
+    $('#gnome').classList.add('talking');
+    voice.pause(); voice.src = `audio/${key}.mp3`;
+    const done = () => { if (id === talkId) $('#gnome').classList.remove('talking'); voice.onended = voice.onerror = null; res(); };
+    voice.onended = done; voice.onerror = done;
+    voice.play().catch(done);
+  });
+}
+
+/* ---------- звуки ---------- */
+let ac;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f, t, d, type = 'sine', vol = .3) { const c = audio(), o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01);
+  g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .05); }
+const sfx = {
+  pop() { const t = audio().currentTime; tone(660, t, .12, 'triangle'); tone(990, t + .06, .16, 'triangle'); },
+  sel() { tone(1320, audio().currentTime, .08, 'sine', .15); },
+  bad() { const t = audio().currentTime; tone(220, t, .18, 'square', .08); tone(180, t + .12, .25, 'square', .08); },
+  shot() { const c = audio(), t = c.currentTime, n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * .25, c.sampleRate), ch = b.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / ch.length, 3);
+    const g = c.createGain(); g.gain.value = .5; n.buffer = b; n.connect(g).connect(c.destination); n.start(t); },
+  win() { const t = audio().currentTime; [523, 659, 784, 1046].forEach((f, i) => tone(f, t + i * .12, .4, 'triangle', .25)); },
+};
+
+/* ---------- семья и наряды ---------- */
+const PEOPLE = [
+  { id: 'papa', name: 'Папа' }, { id: 'mama', name: 'Мама' }, { id: 'ulya', name: 'Уля' },
+  { id: 'sima', name: 'Сима' }, { id: 'antosha', name: 'Антоша' }, { id: 'elisey', name: 'Елисей' },
+];
+const ITEMS = {
+  hatR:    { slot: 'head', vb: '70 -18 312 176' },
+  hatG:    { slot: 'head', vb: '12 -56 312 216' },
+  crown:   { slot: 'head', vb: '84 0 232 152' },
+  antlers: { slot: 'head', vb: '60 -40 280 186' },
+  glasses: { slot: 'eyes', vb: '88 140 224 100' },
+  beard:   { slot: 'chin', vb: '90 232 220 180' },
+};
+const SLOTS = ['chin', 'eyes', 'head'];        // порядок слоёв снизу вверх
+const blank = () => Object.fromEntries(PEOPLE.map(p => [p.id, { head: null, eyes: null, chin: null }]));
+const clone = s => JSON.parse(JSON.stringify(s));
+let state = blank();
+
+// эталонные состояния после каждого раунда (на них опирается следующий раунд)
+const AFTER_E = (() => { const s = blank(); s.papa.head = 'hatR'; s.mama.head = 'crown'; s.elisey.head = 'antlers'; return s; })();
+const AFTER_A = (() => { const s = clone(AFTER_E); s.antosha.head = 'hatG'; s.sima.chin = 'beard'; s.ulya.eyes = 'glasses'; return s; })();
+const PHOTO   = (() => { const s = clone(AFTER_A); s.papa.chin = 'beard'; s.elisey.eyes = 'glasses'; s.ulya.head = 'hatR'; return s; })();
+
+const fam = $('#family');
+fam.innerHTML = PEOPLE.map(p => `
+  <div class="person" data-id="${p.id}">
+    <svg viewBox="-40 -60 480 480">
+      <image href="img/${p.id}.jpg" width="400" height="400" clip-path="url(#face-clip)" preserveAspectRatio="xMidYMid slice"/>
+      <circle class="ring" cx="200" cy="200" r="196" fill="none" stroke="#fff" stroke-width="10"/>
+      ${SLOTS.map(s => `<g data-slot="${s}"></g>`).join('')}
+    </svg><span>${p.name}</span></div>`).join('');
+
+function render(s = state, popId, popSlot) {
+  for (const p of PEOPLE) for (const slot of SLOTS) {
+    const g = fam.querySelector(`[data-id="${p.id}"] [data-slot="${slot}"]`), it = s[p.id][slot];
+    const want = it ? `<use href="#a-${it}"${p.id === popId && slot === popSlot ? ' class="pop"' : ''}/>` : '';
+    if (g.dataset.it !== (it || '') || (p.id === popId && slot === popSlot)) { g.innerHTML = want; g.dataset.it = it || ''; }
+  }
+}
+
+/* поднос */
+let sel = null;
+const tray = $('#tray');
+tray.innerHTML = Object.entries(ITEMS).map(([id, it]) =>
+  `<button data-it="${id}" aria-label="${id}"><svg viewBox="${it.vb}"><use href="#a-${id}"/></svg></button>`).join('')
+  + `<button data-it="erase" class="erase">🧽<br>снять</button>`;
+tray.onclick = e => { const b = e.target.closest('button'); if (!b) return;
+  sel = b.dataset.it; tray.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b)); sfx.sel(); };
+function clearSel() { sel = null; tray.querySelectorAll('button').forEach(x => x.classList.remove('sel')); }
+
+/* нажатие на человека: раунд решает, что делать */
+let onTap = null;
+function place(pid) {
+  if (!sel) return null;
+  const before = clone(state[pid]);
+  if (sel === 'erase') state[pid] = { head: null, eyes: null, chin: null };
+  else state[pid][ITEMS[sel].slot] = sel;
+  render(state, pid, sel === 'erase' ? null : ITEMS[sel].slot);
+  sfx.pop();
+  return { pid, item: sel, undo: () => { state[pid] = before; render(); } };
+}
+fam.onclick = e => { const el = e.target.closest('.person'); if (el && onTap) onTap(el.dataset.id, el); };
+function shake(el) { el.classList.remove('wrong'); void el.offsetWidth; el.classList.add('wrong'); sfx.bad(); }
+
+/* ---------- ход игры ---------- */
+let skip = false;
+$('#skip').onclick = () => { skip = true; };
+const waitSkip = () => new Promise(res => { const t = setInterval(() => { if (skip) { clearInterval(t); res('skip'); } }, 200); });
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+function prog(i, done) { const p = [...$('#prog').children]; p.forEach((e, k) => { e.classList.toggle('cur', k === i); if (done && k <= i) e.classList.add('ok'); }); }
+function setup({ who, icon, color, panel = '', trayOn = true, eraser = true, actions = [] }) {
+  $('#who').innerHTML = `<i style="--c:var(--c-${color})"><img src="../shared/icons/${icon}.svg" alt=""></i>${who}`;
+  $('#panel').innerHTML = panel; $('#count').hidden = true;
+  tray.classList.toggle('hide', !trayOn); tray.querySelector('.erase').classList.toggle('off', !eraser); clearSel();
+  const a = $('#actions'); a.innerHTML = '';
+  actions.forEach(([txt, fn, ghost]) => { const b = document.createElement('button'); b.className = 'btn' + (ghost ? ' ghost' : ''); b.textContent = txt; b.onclick = fn; a.appendChild(b); });
+  fam.querySelectorAll('.person').forEach(p => p.classList.remove('right'));
+}
+
+// 1. Елисей: голосовые поручения
+async function roundE() {
+  prog(0); state = blank(); render();
+  setup({ who: 'Елисей: слушай Тик-Така', icon: 'elisey', color: 'elisey', eraser: false,
+          actions: [['🔊 Повтори', () => say(cur.line), true]] });
+  fam.classList.add('locked'); await say('e_task');
+  const ORDERS = [{ line: 'e1', pid: 'papa', item: 'hatR', ok: 'e_ok1' }, { line: 'e2', pid: 'mama', item: 'crown', ok: 'e_ok2' },
+                  { line: 'e3', pid: 'elisey', item: 'antlers', ok: 'e_done' }];
+  var cur;
+  for (cur of ORDERS) {
+    if (skip) break;
+    fam.classList.add('locked'); await say(cur.line); fam.classList.remove('locked');
+    const r = await Promise.race([waitSkip(), new Promise(res => {
+      onTap = async (pid, el) => {
+        if (!sel) { shake(el); return; }
+        const p = place(pid);
+        if (p.pid === cur.pid && p.item === cur.item) { onTap = null; res('ok'); return; }
+        fam.classList.add('locked'); shake(el); await sleep(500); p.undo(); await say('e_no'); await say(cur.line); fam.classList.remove('locked');
+      };
+    })]);
+    onTap = null; if (r === 'skip') break;
+    fam.classList.add('locked'); await say(cur.ok);
+  }
+  skip = false; fam.classList.remove('locked'); prog(0, true);
+}
+
+// 2. Антоша: логические загадки
+async function roundA() {
+  prog(1); state = clone(AFTER_E); render();
+  let check;
+  setup({ who: 'Антоша: кому что надеть?', icon: 'antosha', color: 'antosha',
+    panel: `<ol>
+      <li><b>Зелёный колпак эльфа</b> наденьте тому, кто младше Симы, но старше Елисея.</li>
+      <li><b>Белую бороду</b> получает тот, кто младше Ули, но старше Антоши.</li>
+      <li><b>Синие очки</b> достаются самому старшему из детей.</li></ol>`,
+    actions: [['✔ Проверить', () => check && check()]] });
+  onTap = pid => place(pid);
+  await say('a_task');
+  await Promise.race([waitSkip(), new Promise(res => {
+    check = async () => {
+      if (state.antosha.head === 'hatG' && state.sima.chin === 'beard' && state.ulya.eyes === 'glasses') { res(); return; }
+      sfx.bad(); await say('a_no');
+    };
+  })]);
+  onTap = null; skip = false; state = clone(AFTER_A); render(); sfx.win(); await say('a_done'); prog(1, true);
+}
+
+// 3. Сима: запомни фотографию
+async function roundS() {
+  prog(2); state = clone(AFTER_A); render();
+  const diff = () => PEOPLE.reduce((n, p) => n + SLOTS.filter(s => state[p.id][s] !== PHOTO[p.id][s]).length, 0);
+  let check, peeking = false;
+  const peek = async ms => {
+    if (peeking) return; peeking = true;
+    fam.classList.add('locked', 'photo'); $('#flash').classList.remove('go'); void $('#flash').offsetWidth; $('#flash').classList.add('go'); sfx.shot();
+    render(PHOTO); const c = $('#count'); c.hidden = false;
+    for (let s = ms / 1000; s > 0; s--) { c.textContent = `📸 Запоминай: ${s}`; await sleep(1000); }
+    c.textContent = ''; render(state); fam.classList.remove('locked', 'photo'); peeking = false;
+  };
+  setup({ who: 'Сима: запомни фотографию', icon: 'sima', color: 'sima',
+    actions: [['✔ Проверить', () => check && check()], ['👀 Ещё раз', () => peek(4000), true]] });
+  onTap = pid => { if (!peeking) place(pid); };
+  await say('s_task');
+  await peek(8000);
+  say('s_go');
+  await Promise.race([waitSkip(), new Promise(res => {
+    check = async () => {
+      const d = diff(); if (d === 0) { res(); return; }
+      sfx.bad(); const c = $('#count'); c.hidden = false; c.textContent = `Не совпадает: ${d}`; await say('s_no');
+    };
+  })]);
+  onTap = null; skip = false; state = clone(PHOTO); render(); sfx.win(); await say('s_done'); prog(2, true);
+}
+
+// 4. Уля (или мама): сыщик
+async function roundU() {
+  prog(3); state = clone(PHOTO); render();
+  setup({ who: noUlya ? 'Мама: найдите, у кого шестерёнка' : 'Уля: найди, у кого шестерёнка', icon: 'ulya', color: 'ulya', trayOn: false,
+    panel: `<ol>
+      <li>Этот человек старше Ули.</li>
+      <li>Бороды у него нет, даже ненастоящей.</li>
+      <li>И очков он тоже не носит.</li></ol>` });
+  await say(noUlya ? 'u_task_mama' : 'u_task');
+  await Promise.race([waitSkip(), new Promise(res => {
+    onTap = async (pid, el) => {
+      if (pid === 'mama') { el.classList.add('right'); onTap = null; res(); return; }
+      shake(el); await say('u_no');
+    };
+  })]);
+  onTap = null; skip = false; prog(3, true);
+  fam.querySelector('[data-id="mama"]').classList.add('right'); sfx.win();
+  await sleep(700); show('sc-end'); await say('u_ok');
+}
+
+async function game() {
+  show('sc-game');
+  await say('intro');
+  await roundE(); await roundA(); await roundS(); await roundU();
+}
+$('#go').onclick = () => { audio(); game(); };
+$('#again').onclick = () => location.reload();
+$('#free').onclick = () => {
+  show('sc-game'); voice.pause(); $('#sub').textContent = 'Наряжайте друг друга как хотите!';
+  setup({ who: 'Свободная игра', icon: 'sima', color: 'gold' }); onTap = pid => place(pid);
+};
+// предзагрузка
+Object.keys(LINES).forEach(k => { const a = new Audio(); a.preload = 'auto'; a.src = `audio/${k}.mp3`; });
+PEOPLE.forEach(p => { const i = new Image(); i.src = `img/${p.id}.jpg`; });
+</script>
+</body>
+</html>
