@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <circle cx="100" cy="100" r="96" fill="#8E5BD6"/>
+  <!-- уши -->
+  <path d="M50 80 L58 26 L92 58z" fill="#F28C28"/><path d="M58 70 L62 40 L82 58z" fill="#FFB8C6"/>
+  <path d="M150 80 L142 26 L108 58z" fill="#F28C28"/><path d="M142 70 L138 40 L118 58z" fill="#FFB8C6"/>
+  <!-- голова -->
+  <ellipse cx="100" cy="108" rx="54" ry="48" fill="#F28C28"/>
+  <!-- полоски -->
+  <path d="M100 62 v16 M86 64 l3 13 M114 64 l-3 13" stroke="#C8651A" stroke-width="5" stroke-linecap="round"/>
+  <!-- щёчки -->
+  <ellipse cx="100" cy="130" rx="30" ry="20" fill="#FFE8D0"/>
+  <path d="M94 120 h12 l-6 7z" fill="#FF7E8E"/>
+  <path d="M100 127 q-8 10 -16 4 M100 127 q8 10 16 4" stroke="#7A3D10" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <!-- усы -->
+  <g stroke="#fff" stroke-width="2.5" stroke-linecap="round"><path d="M74 124 h-30 M74 130 l-28 8 M126 124 h30 M126 130 l28 8"/></g>
+  <!-- глаза-миндалины -->
+  <ellipse cx="78" cy="100" rx="11" ry="13" fill="#B8E986"/><ellipse cx="122" cy="100" rx="11" ry="13" fill="#B8E986"/>
+  <ellipse cx="78" cy="100" rx="4" ry="11" fill="#1B2A4A"/><ellipse cx="122" cy="100" rx="4" ry="11" fill="#1B2A4A"/>
+  <!-- дудочка -->
+  <rect x="140" y="150" width="50" height="10" rx="5" fill="#E8B04A" transform="rotate(-30 165 155)"/>
+</svg>

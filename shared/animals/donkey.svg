@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <circle cx="100" cy="100" r="96" fill="#5BC0EB"/>
+  <!-- уши -->
+  <ellipse cx="62" cy="48" rx="14" ry="40" fill="#8E949C" transform="rotate(-18 62 48)"/>
+  <ellipse cx="62" cy="50" rx="7" ry="28" fill="#F0B8C0" transform="rotate(-18 62 50)"/>
+  <ellipse cx="138" cy="48" rx="14" ry="40" fill="#8E949C" transform="rotate(18 138 48)"/>
+  <ellipse cx="138" cy="50" rx="7" ry="28" fill="#F0B8C0" transform="rotate(18 138 50)"/>
+  <!-- чёлка -->
+  <path d="M84 62 q16 -22 32 0 q-6 -4 -8 6 q-8 -10 -16 0 q-2 -10 -8 -6z" fill="#4A4F57"/>
+  <!-- голова -->
+  <ellipse cx="100" cy="105" rx="46" ry="50" fill="#A4AAB2"/>
+  <!-- морда -->
+  <ellipse cx="100" cy="138" rx="36" ry="26" fill="#E6E1D8"/>
+  <ellipse cx="88" cy="136" rx="5" ry="4" fill="#4A4F57"/><ellipse cx="112" cy="136" rx="5" ry="4" fill="#4A4F57"/>
+  <path d="M88 150 q12 9 24 0" stroke="#4A4F57" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <!-- глаза -->
+  <ellipse cx="80" cy="98" rx="9" ry="11" fill="#fff"/><ellipse cx="120" cy="98" rx="9" ry="11" fill="#fff"/>
+  <circle cx="82" cy="100" r="6" fill="#1B2A4A"/><circle cx="118" cy="100" r="6" fill="#1B2A4A"/>
+  <circle cx="84" cy="97" r="2" fill="#fff"/><circle cx="120" cy="97" r="2" fill="#fff"/>
+  <!-- барабанные палочки -->
+  <g stroke="#E8B04A" stroke-width="6" stroke-linecap="round"><line x1="20" y1="170" x2="52" y2="140"/><line x1="180" y1="170" x2="148" y2="140"/></g>
+  <circle cx="20" cy="170" r="8" fill="#C8102E"/><circle cx="180" cy="170" r="8" fill="#C8102E"/>
+</svg>

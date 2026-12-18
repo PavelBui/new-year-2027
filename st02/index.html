@@ -1,0 +1,390 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Станция 2. Бременские музыканты</title>
+<link rel="stylesheet" href="../shared/quest.css">
+<style>
+  #app { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 12px 4px; }
+  header .t { flex: 1; }
+  header small { font-family: "Pangolin"; color: var(--gold); font-size: 14px; letter-spacing: 1px; text-transform: uppercase; }
+  header h1 { margin: 0; font-size: clamp(26px, 7.5vw, 40px); }
+  .prog { display: flex; gap: 6px; }
+  .prog i { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.12); display: grid; place-items: center;
+            border: 2px solid var(--c); opacity: .5; transition: all .4s; }
+  .prog i img { width: 18px; }
+  .prog i.cur { opacity: 1; transform: scale(1.15); }
+  .prog i.ok { opacity: 1; background: var(--c); }
+
+  main { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; align-items: center;
+         justify-content: center; padding: 8px 14px; gap: 14px; }
+  .screen { display: none; width: 100%; max-width: 520px; flex-direction: column; align-items: center; gap: 14px; }
+  .screen.on { display: flex; }
+
+  .who { font-family: "Pangolin"; font-size: clamp(18px, 5vw, 24px); display: flex; align-items: center; gap: 8px; }
+  .who i { width: 34px; height: 34px; border-radius: 50%; background: var(--c); display: grid; place-items: center; }
+  .who i img { width: 22px; }
+
+  /* сетка зверей */
+  .animals { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 100%; max-width: 420px; }
+  .animal { position: relative; aspect-ratio: 1; border-radius: 50%; cursor: pointer; transition: transform .15s, filter .3s; }
+  .animal img { width: 100%; height: 100%; display: block; }
+  .animal:active { transform: scale(.94); }
+  .animal.lit { transform: scale(1.12); filter: drop-shadow(0 0 18px #fff) brightness(1.2); }
+  .animal.found::after { content: "✓"; position: absolute; right: 2%; top: 2%; width: 30%; height: 30%; border-radius: 50%;
+                         background: var(--gold); color: var(--night); display: grid; place-items: center; font-size: 30px; font-weight: 900; }
+  .animal.wrong { animation: no .1s linear 4; }
+  @keyframes no { 50% { transform: translateX(-8px); } }
+  .animals.locked .animal { pointer-events: none; }
+
+  .btn { font-family: "Pangolin"; font-size: 22px; color: var(--night); background: var(--gold-l); border: none; border-radius: 40px;
+         padding: 12px 26px; box-shadow: 0 5px 0 #9C6B1E; cursor: pointer; }
+  .btn:active { transform: translateY(4px); box-shadow: 0 1px 0 #9C6B1E; }
+  .btn.ghost { background: transparent; color: var(--gold-l); border: 2px solid var(--gold); box-shadow: none; }
+
+  /* мелодии */
+  .opts { display: grid; gap: 10px; width: 100%; }
+  .opt { font-family: "Pangolin"; font-size: clamp(18px, 5vw, 23px); text-align: left; color: #fff; background: rgba(255,255,255,.1);
+         border: 2px solid rgba(255,255,255,.35); border-radius: 16px; padding: 12px 16px; cursor: pointer; }
+  .opt.right { background: var(--c-ulya); border-color: #fff; }
+  .opt.wrong { background: #7d0718; animation: no .1s linear 4; }
+  .orch { display: flex; gap: 6px; }
+  .orch img { width: 54px; transition: transform .1s; }
+  .orch.play img { animation: dance .35s ease-in-out infinite alternate; }
+  .orch.play img:nth-child(2n) { animation-delay: .17s; }
+  @keyframes dance { to { transform: translateY(-8px) rotate(6deg); } }
+  .mcount { font-family: "Pangolin"; color: var(--gold); }
+
+  /* нотный стан */
+  .staff { width: 100%; max-width: 440px; background: var(--paper); border-radius: 16px; padding: 6px; }
+  .word { min-height: 52px; font-family: "Pangolin"; font-size: 34px; letter-spacing: 3px; color: var(--gold-l);
+          border-bottom: 3px dashed var(--gold); min-width: 220px; text-align: center; }
+  .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+  .keys button { font-family: "Pangolin"; font-size: 22px; padding: 10px 0; border-radius: 12px; border: none; cursor: pointer;
+                 background: #fff; color: var(--night); box-shadow: 0 4px 0 #8a93a6; }
+  .keys button:active { transform: translateY(3px); box-shadow: 0 1px 0 #8a93a6; }
+  .keys .del { background: #ffd0d6; }
+
+  /* финал станции */
+  .prize { width: 40vmin; max-width: 220px; animation: spin 6s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .bigtext { font-family: "Pangolin"; font-size: clamp(22px, 6vw, 32px); text-align: center; line-height: 1.3; }
+  .bigtext b { color: var(--gold-l); font-weight: normal; }
+
+  /* субтитры + гном */
+  footer { display: flex; align-items: flex-end; gap: 8px; padding: 6px 10px calc(10px + env(safe-area-inset-bottom));
+           background: linear-gradient(180deg, rgba(27,42,74,0), rgba(27,42,74,.95) 30%); min-height: 110px; }
+  footer img { width: 76px; flex: none; }
+  #sub { font-family: "Pangolin"; font-size: clamp(16px, 4.4vw, 21px); line-height: 1.3; padding-bottom: 6px; }
+  #skip { position: fixed; right: 6px; bottom: 6px; z-index: 9; background: none; border: none; color: rgba(255,255,255,.25);
+          font-size: 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div id="app">
+  <header>
+    <div class="t"><small>Станция 2 · Кухня</small><h1 class="title">Бременские музыканты</h1></div>
+    <div class="prog" id="prog">
+      <i style="--c:var(--c-elisey)"><img src="../shared/icons/elisey.svg" alt=""></i>
+      <i style="--c:var(--c-antosha)"><img src="../shared/icons/antosha.svg" alt=""></i>
+      <i style="--c:var(--c-sima)"><img src="../shared/icons/sima.svg" alt=""></i>
+      <i style="--c:var(--c-ulya)"><img src="../shared/icons/ulya.svg" alt=""></i>
+    </div>
+  </header>
+
+  <main>
+    <!-- старт -->
+    <section class="screen on" id="sc-start">
+      <div class="orch"><img src="../shared/animals/donkey.svg" alt=""><img src="../shared/animals/dog.svg" alt=""><img src="../shared/animals/cat.svg" alt=""><img src="../shared/animals/rooster.svg" alt=""></div>
+      <div class="big-btn" id="go" role="button" aria-label="Начать"><svg viewBox="0 0 10 10"><path d="M1 .5 9.5 5 1 9.5z" fill="#fff"/></svg></div>
+      <div class="bigtext">Елисей, нажми на&nbsp;кнопку!</div>
+    </section>
+
+    <!-- 1. Елисей: кто кричит -->
+    <section class="screen" id="sc-e">
+      <div class="who" style="--c:var(--c-elisey)"><i><img src="../shared/icons/elisey.svg" alt=""></i>Елисей: кто кричит?</div>
+      <div class="animals locked" id="e-grid"></div>
+      <button class="btn ghost" id="e-again">🔊 Послушать ещё раз</button>
+    </section>
+
+    <!-- 2. Антоша: повтори -->
+    <section class="screen" id="sc-a">
+      <div class="who" style="--c:var(--c-antosha)"><i><img src="../shared/icons/antosha.svg" alt=""></i>Антоша: повтори мелодию</div>
+      <div class="mcount" id="a-count"></div>
+      <div class="animals locked" id="a-grid"></div>
+      <button class="btn ghost" id="a-again">🔊 Сыграть ещё раз</button>
+    </section>
+
+    <!-- 3. Сима: угадай мелодию -->
+    <section class="screen" id="sc-s">
+      <div class="who" style="--c:var(--c-sima)"><i><img src="../shared/icons/sima.svg" alt=""></i>Сима: угадай мелодию</div>
+      <div class="mcount" id="s-count"></div>
+      <div class="orch" id="s-orch"><img src="../shared/animals/donkey.svg" alt=""><img src="../shared/animals/dog.svg" alt=""><img src="../shared/animals/cat.svg" alt=""><img src="../shared/animals/rooster.svg" alt=""></div>
+      <button class="btn" id="s-play">▶ Оркестр, играй!</button>
+      <div class="opts" id="s-opts"></div>
+    </section>
+
+    <!-- 4. Уля / мама: ноты -->
+    <section class="screen" id="sc-u">
+      <div class="who" style="--c:var(--c-ulya)"><i><img src="../shared/icons/ulya.svg" alt=""></i><span id="u-who">Уля: прочитай ноты</span></div>
+      <svg class="staff" viewBox="0 0 440 150" aria-label="Ноты">
+        <g stroke="#1B2A4A" stroke-width="2">
+          <line x1="10" x2="430" y1="40" y2="40"/><line x1="10" x2="430" y1="56" y2="56"/><line x1="10" x2="430" y1="72" y2="72"/>
+          <line x1="10" x2="430" y1="88" y2="88"/><line x1="10" x2="430" y1="104" y2="104"/>
+          <line x1="430" x2="430" y1="40" y2="104" stroke-width="4"/>
+        </g>
+        <text x="16" y="112" font-size="96" fill="#1B2A4A" font-family="'Noto Music','Segoe UI Symbol','Apple Symbols',serif">𝄞</text>
+        <!-- ФА (1-й промежуток: между 1 и 2 линией снизу) -->
+        <g class="note"><ellipse cx="190" cy="96" rx="11" ry="8" fill="#1B2A4A" transform="rotate(-20 190 96)"/>
+          <line x1="200" y1="94" x2="200" y2="44" stroke="#1B2A4A" stroke-width="3"/></g>
+        <!-- СОЛЬ (2-я линия снизу) -->
+        <g class="note"><ellipse cx="300" cy="88" rx="11" ry="8" fill="#1B2A4A" transform="rotate(-20 300 88)"/>
+          <line x1="310" y1="86" x2="310" y2="36" stroke="#1B2A4A" stroke-width="3"/></g>
+        <text x="190" y="140" font-family="Pangolin" font-size="20" fill="#B8822A" text-anchor="middle">?</text>
+        <text x="300" y="140" font-family="Pangolin" font-size="20" fill="#B8822A" text-anchor="middle">?</text>
+      </svg>
+      <button class="btn ghost" id="u-listen">🔊 Послушать ноты</button>
+      <div class="word" id="u-word"></div>
+      <div class="keys" id="u-keys"></div>
+    </section>
+
+    <!-- финал -->
+    <section class="screen" id="sc-end">
+      <img class="prize" src="../shared/gears/gear-02.svg" alt="Оранжевая шестерёнка">
+      <div class="bigtext">Шестерёнка&nbsp;2 спряталась<br>в&nbsp;<b>ФАСОЛИ</b>!<br>Ищите на&nbsp;кухне!</div>
+      <button class="btn ghost" id="end-again">↻ Сыграть ещё раз</button>
+    </section>
+  </main>
+
+  <footer><img id="gnome" src="../shared/tiktak.svg" alt="Тик-Так"><div id="sub"></div></footer>
+</div>
+<button id="skip" title="Для ведущего: пропустить раунд">⏭</button>
+
+<script src="lines.js"></script>
+<script>
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const noUlya = new URLSearchParams(location.search).get('ulya') === '0';
+if (noUlya) $('#u-who').textContent = 'Мама: прочитай ноты';
+
+/* ---------- снег ---------- */
+const cv = $('#snow'), cx = cv.getContext('2d'); const flakes = [];
+function resize() { cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; }
+addEventListener('resize', resize); resize();
+for (let i = 0; i < 60; i++) flakes.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, s: .0005 + Math.random() * .0012, w: Math.random() * 6 });
+(function snow(t) { cx.clearRect(0, 0, cv.width, cv.height); cx.fillStyle = 'rgba(255,255,255,.7)';
+  for (const f of flakes) { f.y += f.s; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); }
+    cx.beginPath(); cx.arc((f.x + Math.sin(t / 1500 + f.w) * .01) * cv.width, f.y * cv.height, f.r * devicePixelRatio, 0, 7); cx.fill(); }
+  requestAnimationFrame(snow); })(0);
+
+/* ---------- речь Тик-Така ---------- */
+const voice = new Audio();
+function say(key) {
+  return new Promise(res => {
+    $('#sub').textContent = LINES[key] || '';
+    $('#gnome').classList.add('talking');
+    voice.src = `audio/${key}.mp3`;
+    const done = () => { $('#gnome').classList.remove('talking'); voice.onended = voice.onerror = null; res(); };
+    voice.onended = done; voice.onerror = done;
+    voice.play().catch(done);
+  });
+}
+function animalVoice(id) {
+  return new Promise(res => { const a = new Audio(`audio/an_${id}.mp3`); a.onended = a.onerror = res; a.play().catch(res); });
+}
+
+/* ---------- синтезатор оркестра (WebAudio) ---------- */
+let ac;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+const N = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88,
+            C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, G5: 783.99 };
+function env(g, t, a, peak, d) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + d); }
+const INSTR = {
+  // ослик: барабан (тон с падающей высотой + шум)
+  drum(f, t, d) { const c = audio(); const o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .5, t + .25);
+    env(g, t, .005, .9, .45); o.connect(g).connect(c.destination); o.start(t); o.stop(t + .5);
+    const n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * .15, c.sampleRate), ch = b.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
+    const ng = c.createGain(); ng.gain.value = .25; n.buffer = b; n.connect(ng).connect(c.destination); n.start(t); },
+  // пёс: гитара (Karplus–Strong)
+  guitar(f, t, d) { const c = audio(); const len = Math.round(c.sampleRate / f), dur = Math.max(d, .6);
+    const b = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), ch = b.getChannelData(0);
+    for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+    for (let i = len; i < ch.length; i++) ch[i] = .497 * (ch[i - len] + ch[i - len + 1]);
+    const s = c.createBufferSource(), g = c.createGain(); g.gain.value = .7; s.buffer = b; s.connect(g).connect(c.destination); s.start(t); },
+  // кот: дудочка (синус + вибрато)
+  flute(f, t, d) { const c = audio(); const o = c.createOscillator(), g = c.createGain(), l = c.createOscillator(), lg = c.createGain();
+    o.type = 'sine'; o.frequency.value = f; l.frequency.value = 5.5; lg.gain.value = f * .012; l.connect(lg).connect(o.frequency);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.45, t + .06);
+    g.gain.setValueAtTime(.45, t + Math.max(.08, d - .08)); g.gain.exponentialRampToValueAtTime(0.0001, t + d + .05);
+    o.connect(g).connect(c.destination); o.start(t); l.start(t); o.stop(t + d + .1); l.stop(t + d + .1); },
+  // петушок: труба (пила через фильтр)
+  trumpet(f, t, d) { const c = audio(); const o = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
+    o.type = 'sawtooth'; o.frequency.value = f; fl.type = 'lowpass'; fl.frequency.setValueAtTime(800, t); fl.frequency.linearRampToValueAtTime(2600, t + .08);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(.22, t + .04);
+    g.gain.setValueAtTime(.22, t + Math.max(.06, d - .06)); g.gain.exponentialRampToValueAtTime(0.0001, t + d + .04);
+    o.connect(fl).connect(g).connect(c.destination); o.start(t); o.stop(t + d + .1); },
+};
+
+/* звери: голос, инструмент, нота для «повтори» */
+const ANIMALS = [
+  { id: 'donkey',  inst: 'drum',    note: 'C4' },
+  { id: 'dog',     inst: 'guitar',  note: 'E4' },
+  { id: 'cat',     inst: 'flute',   note: 'G4' },
+  { id: 'rooster', inst: 'trumpet', note: 'C5' },
+];
+function makeGrid(el) {
+  el.innerHTML = '';
+  ANIMALS.forEach(a => el.insertAdjacentHTML('beforeend',
+    `<div class="animal" data-id="${a.id}"><img src="../shared/animals/${a.id}.svg" alt=""></div>`));
+  return [...el.children];
+}
+async function lightNote(cell, a, dur = .45) {
+  cell.classList.add('lit'); INSTR[a.inst](N[a.note], audio().currentTime + .01, dur);
+  await sleep(dur * 1000); cell.classList.remove('lit');
+}
+
+/* мелодии (общественное достояние): [нота, доли] */
+const MELODIES = [
+  { bpm: 132, answer: 'В лесу родилась ёлочка',
+    opts: ['Пусть бегут неуклюже', 'В лесу родилась ёлочка', 'Пять минут', 'Кабы не было зимы'],
+    notes: [['G4',.5],['E5',.5],['E5',.5],['D5',.5],['E5',.5],['C5',.5],['G4',.5],['G4',.5],
+            ['G4',.5],['E5',.5],['E5',.5],['F5',.5],['D5',.5],['G5',1.5]] },
+  { bpm: 170, answer: 'Jingle Bells (Бубенчики)',
+    opts: ['Голубой вагон', 'Чунга-Чанга', 'Jingle Bells (Бубенчики)', 'Улыбка'],
+    notes: [['E5',1],['E5',1],['E5',2],['E5',1],['E5',1],['E5',2],['E5',1],['G5',1],['C5',1.5],['D5',.5],['E5',4],
+            ['F5',1],['F5',1],['F5',1.5],['F5',.5],['F5',1],['E5',1],['E5',1],['E5',.5],['E5',.5],
+            ['E5',1],['D5',1],['D5',1],['E5',1],['D5',2],['G5',2]] },
+  { bpm: 120, answer: 'Мерцай, мерцай, звёздочка',
+    opts: ['Мерцай, мерцай, звёздочка', 'Антошка', 'В траве сидел кузнечик', 'Песенка мамонтёнка'],
+    notes: [['C5',1],['C5',1],['G5',1],['G5',1],['A5',1],['A5',1],['G5',2],
+            ['F5',1],['F5',1],['E5',1],['E5',1],['D5',1],['D5',1],['C5',2]] },
+];
+N.A5 = 880;
+async function playMelody(m) {
+  const c = audio(), beat = 60 / m.bpm; let t = c.currentTime + .15;
+  $('#s-orch').classList.add('play');
+  m.notes.forEach(([n, b], i) => {
+    const d = b * beat * .92;
+    INSTR.flute(N[n], t, d); INSTR.trumpet(N[n], t, d);
+    if (i % 2 === 0) INSTR.drum(130, t, .2);
+    t += b * beat;
+  });
+  await sleep((t - c.currentTime) * 1000 + 200);
+  $('#s-orch').classList.remove('play');
+}
+
+/* ---------- ход игры ---------- */
+let skip = false;
+$('#skip').onclick = () => { skip = true; };
+function show(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+function prog(i, done) { const p = [...$('#prog').children]; p.forEach((e, k) => { e.classList.toggle('cur', k === i); if (done && k <= i) e.classList.add('ok'); }); }
+
+async function roundE() {
+  show('sc-e'); prog(0); const grid = $('#e-grid'); const cells = makeGrid(grid);
+  await say('e_task');
+  const order = shuffle(ANIMALS.map(a => a.id)); const praise = ['e_ok1', 'e_ok2', 'e_ok3', 'e_done'];
+  for (let i = 0; i < order.length && !skip; i++) {
+    const target = order[i];
+    const ask = async () => { grid.classList.add('locked'); await animalVoice(target); grid.classList.remove('locked'); };
+    $('#e-again').onclick = ask;
+    await ask();
+    await new Promise(res => cells.forEach(c => c.onclick = async () => {
+      if (skip) return res();
+      const a = ANIMALS.find(x => x.id === c.dataset.id);
+      if (c.dataset.id === target) { c.classList.add('found'); INSTR[a.inst](N[a.note], audio().currentTime, .5); grid.classList.add('locked'); res(); }
+      else { c.classList.add('wrong'); setTimeout(() => c.classList.remove('wrong'), 450); grid.classList.add('locked'); await say('e_no'); await ask(); }
+    }));
+    await say(praise[i]);
+  }
+  skip = false; prog(0, true);
+}
+
+async function roundA() {
+  show('sc-a'); prog(1); const grid = $('#a-grid'); const cells = makeGrid(grid);
+  await say('a_task');
+  for (const len of [3, 4, 5]) {
+    if (skip) break;
+    $('#a-count').textContent = `Нот в мелодии: ${len}`;
+    const seq = Array.from({ length: len }, () => Math.random() * 4 | 0);
+    const play = async () => { grid.classList.add('locked'); await sleep(400);
+      for (const k of seq) { await lightNote(cells[k], ANIMALS[k]); await sleep(150); } grid.classList.remove('locked'); };
+    $('#a-again').onclick = play;
+    await play();
+    let pos = 0;
+    await new Promise(res => cells.forEach((c, k) => c.onclick = async () => {
+      if (skip) return res();
+      lightNote(c, ANIMALS[k], .3);
+      if (k === seq[pos]) { pos++; if (pos === seq.length) { grid.classList.add('locked'); await sleep(500); res(); } }
+      else { pos = 0; grid.classList.add('locked'); c.classList.add('wrong'); setTimeout(() => c.classList.remove('wrong'), 450);
+             await sleep(400); await say('a_no'); await play(); }
+    }));
+    if (len < 5 && !skip) await say('a_ok');
+  }
+  skip = false; await say('a_done'); prog(1, true);
+}
+
+async function roundS() {
+  show('sc-s'); prog(2); await say('s_task');
+  for (let i = 0; i < MELODIES.length && !skip; i++) {
+    const m = MELODIES[i]; $('#s-count').textContent = `Мелодия ${i + 1} из ${MELODIES.length}`;
+    const box = $('#s-opts'); box.innerHTML = '';
+    let busy = false; const play = async () => { if (busy) return; busy = true; await playMelody(m); busy = false; };
+    $('#s-play').onclick = play;
+    await new Promise(res => {
+      m.opts.forEach(o => { const b = document.createElement('button'); b.className = 'opt'; b.textContent = o; box.appendChild(b);
+        b.onclick = async () => {
+          if (o === m.answer) { b.classList.add('right'); await say('s_ok'); res(); }
+          else { b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 450); await say('s_no'); }
+        }; });
+      const chk = setInterval(() => { if (skip) { clearInterval(chk); res(); } }, 200);
+      play();
+    });
+  }
+  skip = false; await say('s_done'); prog(2, true);
+}
+
+async function roundU() {
+  show('sc-u'); prog(3); await say(noUlya ? 'u_task_mama' : 'u_task');
+  const syl = ['ДО', 'РЕ', 'МИ', 'ФА', 'СОЛЬ', 'ЛЯ', 'СИ'];
+  const pitch = { 'ДО': 'C4', 'РЕ': 'D4', 'МИ': 'E4', 'ФА': 'F4', 'СОЛЬ': 'G4', 'ЛЯ': 'A4', 'СИ': 'B4' };
+  let word = []; const w = $('#u-word'); const keys = $('#u-keys'); keys.innerHTML = '';
+  $('#u-listen').onclick = async () => { const t = audio().currentTime + .05; INSTR.flute(N.F4, t, .5); INSTR.flute(N.G4, t + .6, .7); };
+  await new Promise(res => {
+    const check = async () => {
+      w.textContent = word.join('');
+      if (word.join('') === 'ФАСОЛЬ') { await sleep(300); res(); }
+      else if (word.length >= 2) { await say('u_no'); word = []; w.textContent = ''; }
+    };
+    syl.forEach(s => { const b = document.createElement('button'); b.textContent = s;
+      b.onclick = () => { INSTR.flute(N[pitch[s]], audio().currentTime, .35); word.push(s); check(); }; keys.appendChild(b); });
+    const d = document.createElement('button'); d.textContent = '⌫'; d.className = 'del';
+    d.onclick = () => { word.pop(); w.textContent = word.join(''); }; keys.appendChild(d);
+    const chk = setInterval(() => { if (skip) { clearInterval(chk); res(); } }, 200);
+  });
+  skip = false; prog(3, true);
+  show('sc-end');
+  fanfare();
+  await say('u_ok');
+}
+function fanfare() { const t = audio().currentTime + .05;
+  [['C5', 0], ['E5', .15], ['G5', .3], ['C5', .6], ['E5', .6], ['G5', .6]].forEach(([n, dt]) => INSTR.trumpet(N[n] || 1046.5, t + dt, .5));
+  INSTR.drum(110, t + .6, .3); }
+
+async function game() {
+  await say('intro');
+  await roundE(); await roundA(); await roundS(); await roundU();
+}
+$('#go').onclick = () => { audio(); game(); };
+$('#end-again').onclick = () => location.reload();
+// предзагрузка
+[...Object.keys(LINES).map(k => `audio/${k}.mp3`), ...ANIMALS.map(a => `audio/an_${a.id}.mp3`)].forEach(u => { const a = new Audio(); a.preload = 'auto'; a.src = u; });
+</script>
+</body>
+</html>
