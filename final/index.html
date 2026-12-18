@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Финал. Часы оживают</title>
+<link rel="stylesheet" href="../shared/quest.css">
+<style>
+  #app { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; padding: 10px 12px 2px; }
+  header .t { flex: 1; }
+  header small { font-family: "Pangolin"; color: var(--gold); font-size: 14px; letter-spacing: 1px; text-transform: uppercase; }
+  header h1 { margin: 0; font-size: clamp(24px, 7vw, 40px); }
+  main { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; padding: 4px 12px; gap: 12px; }
+  .screen { display: none; width: 100%; max-width: 560px; flex-direction: column; align-items: center; gap: 14px; }
+  .screen.on { display: flex; }
+  #sc-start { margin: auto 0; gap: 18px; }
+
+  #clock { width: min(92vw, 58vh, 520px); aspect-ratio: 1; }
+  #clock .g { transform-box: fill-box; transform-origin: center; }
+  #clock.run .g { animation: spin 3s linear infinite; }
+  #clock.run .g:nth-child(even) { animation-direction: reverse; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #hm, #hh { transform-origin: 200px 200px; transition: transform 4s cubic-bezier(.4,0,.2,1); }
+  #clock.ring { animation: shake .25s; }
+  @keyframes shake { 30% { transform: rotate(-2deg) scale(1.02); } 70% { transform: rotate(2deg) scale(1.02); } }
+
+  .digits { display: flex; gap: 12px; }
+  .digits i { width: 64px; height: 76px; border-radius: 14px; background: #fff; color: var(--night); display: grid; place-items: center;
+              font: normal 48px "Pangolin"; font-style: normal; border: 3px solid var(--gold); position: relative; }
+  .digits i::after { content: attr(data-k); position: absolute; top: -12px; left: -12px; width: 26px; height: 26px; border-radius: 50%;
+              background: var(--gold-l); border: 2px solid #9C6B1E; font-size: 16px; display: grid; place-items: center; }
+  .digits.bad { animation: no .4s; } @keyframes no { 25% { transform: translateX(-10px); } 75% { transform: translateX(10px); } }
+  .pad { display: grid; grid-template-columns: repeat(3, 76px); gap: 10px; }
+  .pad button { height: 64px; border-radius: 16px; border: none; background: rgba(255,255,255,.12); color: #fff; font: 32px "Pangolin"; cursor: pointer; }
+  .pad button:active { background: rgba(255,217,138,.4); }
+  .pad .ok { background: var(--gold-l); color: var(--night); }
+
+  .thanks { display: flex; flex-direction: column; align-items: center; gap: 8px; min-height: 230px; }
+  .thanks img { width: 150px; height: 150px; border-radius: 50%; border: 5px solid var(--gold-l); object-fit: cover; animation: pop .5s; }
+  .thanks b { font: normal 30px "Marck Script"; color: var(--gold-l); }
+  @keyframes pop { from { transform: scale(.3); opacity: 0; } }
+  .bigtext { font-family: "Pangolin"; font-size: clamp(22px, 6vw, 30px); text-align: center; line-height: 1.3; }
+  .bigtext b { color: var(--gold-l); font-weight: normal; }
+  .code { font: 64px "Pangolin"; letter-spacing: 14px; color: var(--gold-l); }
+  .btn { font-family: "Pangolin"; font-size: 19px; color: var(--gold-l); background: transparent; border: 2px solid var(--gold); border-radius: 40px; padding: 8px 20px; cursor: pointer; }
+  .note { font-size: 14px; color: #b9c4dc; text-align: center; }
+  #fw { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+
+  footer { display: flex; align-items: flex-end; gap: 8px; padding: 4px 10px calc(8px + env(safe-area-inset-bottom));
+           background: linear-gradient(180deg, rgba(27,42,74,0), rgba(27,42,74,.95) 30%); min-height: 84px; }
+  footer img { width: 62px; flex: none; }
+  #sub { font-family: "Pangolin"; font-size: clamp(15px, 4.2vw, 20px); line-height: 1.3; padding-bottom: 4px; }
+  #skip { position: fixed; right: 6px; bottom: 6px; z-index: 9; background: none; border: none; color: rgba(255,255,255,.2); font-size: 14px; cursor: pointer; }
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<canvas id="fw"></canvas>
+<div id="app">
+  <header><div class="t"><small>Финал · Комната родителей</small><h1 class="title">Часы оживают</h1></div></header>
+  <main>
+    <section class="screen on" id="sc-start">
+      <div class="bigtext">Все 10 шестерёнок на месте?<br>Тогда запускаем Главные Часы!</div>
+      <div class="big-btn" id="go" role="button" aria-label="Начать"><svg viewBox="0 0 10 10"><path d="M1 .5 9.5 5 1 9.5z" fill="#fff"/></svg></div>
+      <div class="note">Лучше смотреть на телевизоре или ноутбуке, со звуком.</div>
+    </section>
+
+    <section class="screen" id="sc-main">
+      <svg id="clock" viewBox="0 0 400 400"></svg>
+      <div id="lock" style="display:flex;flex-direction:column;align-items:center;gap:14px">
+        <div class="digits" id="digits"><i data-k="1"></i><i data-k="2"></i><i data-k="3"></i></div>
+        <div class="pad" id="pad"></div>
+      </div>
+      <div class="thanks" id="thanks" hidden></div>
+    </section>
+
+    <section class="screen" id="sc-end">
+      <div class="bigtext">С Новым <b>2027</b> годом!</div>
+      <div class="note" style="font-size:18px">Код чемодана:</div>
+      <div class="code" id="codeShow"></div>
+      <div class="bigtext" style="font-size:22px">Открывайте семейный чемодан:<br>там подарки и медали!</div>
+      <button class="btn" id="again">↻ Ещё раз бой часов</button>
+    </section>
+  </main>
+  <footer><img id="gnome" src="../shared/tiktak.svg" alt="Тик-Так"><div id="sub"></div></footer>
+</div>
+<button id="skip" title="Для ведущего: пропустить">⏭</button>
+
+<script src="lines.js"></script>
+<script>
+const CODE = '627';   // = цифры на обороте шестерёнок 3, 7, 9 (tools/make_final.py)
+const $ = s => document.querySelector(s);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const noUlya = new URLSearchParams(location.search).get('ulya') === '0';
+
+/* ---------- снег ---------- */
+const cv = $('#snow'), cx = cv.getContext('2d'); const flakes = [];
+function resize() { for (const c of [cv, $('#fw')]) { c.width = innerWidth * devicePixelRatio; c.height = innerHeight * devicePixelRatio; } }
+addEventListener('resize', resize); resize();
+for (let i = 0; i < 60; i++) flakes.push({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.5, s: .0005 + Math.random() * .0012, w: Math.random() * 6 });
+(function snow(t) { cx.clearRect(0, 0, cv.width, cv.height); cx.fillStyle = 'rgba(255,255,255,.7)';
+  for (const f of flakes) { f.y += f.s; if (f.y > 1.02) { f.y = -.02; f.x = Math.random(); }
+    cx.beginPath(); cx.arc((f.x + Math.sin(t / 1500 + f.w) * .01) * cv.width, f.y * cv.height, f.r * devicePixelRatio, 0, 7); cx.fill(); }
+  requestAnimationFrame(snow); })(0);
+
+/* ---------- салют ---------- */
+let fwOn = false;
+function fireworks() {
+  if (fwOn) return; fwOn = true;
+  const c = $('#fw'), x = c.getContext('2d'), P = [];
+  const cols = ['#ffcf3f', '#E5293F', '#3BB273', '#5BC0EB', '#8E5BD6', '#FF7EB6', '#fff'];
+  (function f() {
+    if (Math.random() < .05) { const bx = Math.random() * c.width, by = Math.random() * c.height * .5, col = cols[Math.random() * cols.length | 0];
+      for (let i = 0; i < 70; i++) { const a = Math.random() * 7, v = (1 + Math.random() * 4) * devicePixelRatio; P.push({ x: bx, y: by, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 70, c: col }); }
+      boom(); }
+    x.globalCompositeOperation = 'destination-out'; x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'lighter';
+    for (let i = P.length - 1; i >= 0; i--) { const p = P[i]; p.x += p.vx; p.y += p.vy; p.vy += .05 * devicePixelRatio; p.vx *= .985; if (--p.l <= 0) { P.splice(i, 1); continue; }
+      x.fillStyle = p.c; x.globalAlpha = p.l / 70; x.fillRect(p.x, p.y, 3 * devicePixelRatio, 3 * devicePixelRatio); }
+    x.globalAlpha = 1; requestAnimationFrame(f); })();
+}
+
+/* ---------- речь ---------- */
+const voice = new Audio(); let talkId = 0;
+function say(key) {
+  const id = ++talkId;
+  return new Promise(res => {
+    $('#sub').textContent = LINES[key] || ''; $('#gnome').classList.add('talking');
+    voice.pause(); voice.src = `audio/${key}.mp3`;
+    const done = () => { if (id === talkId) $('#gnome').classList.remove('talking'); voice.onended = voice.onerror = null; res(); };
+    voice.onended = done; voice.onerror = done; voice.play().catch(done);
+  });
+}
+
+/* ---------- звуки ---------- */
+let ac;
+function audio() { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; }
+function tone(f, t, d, type = 'sine', vol = .25) { const c = audio(), o = c.createOscillator(), g = c.createGain();
+  o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01);
+  g.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(g).connect(c.destination); o.start(t); o.stop(t + d + .05); }
+function bell() { const t = audio().currentTime; [[196, .35], [392, .2], [588, .12], [784, .08], [1176, .05]].forEach(([f, v]) => tone(f, t, 2.6, 'sine', v)); }
+function tick(hi) { tone(hi ? 1800 : 1400, audio().currentTime, .05, 'square', .06); }
+function boom() { const c = audio(), t = c.currentTime, n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * .6, c.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / d.length, 3);
+  const g = c.createGain(), fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = 900; g.gain.value = .25;
+  n.buffer = b; n.connect(fl).connect(g).connect(c.destination); n.start(t); }
+function chord() { const t = audio().currentTime; [523, 659, 784, 1046].forEach((f, i) => tone(f, t + i * .12, 1.2, 'triangle', .15)); }
+
+/* ---------- циферблат: те же 10 гнёзд, что на плакате ---------- */
+const G = [['#E5293F','#9E0F22',10],['#F28C28','#B35A0C',11],['#FFD23F','#C79A00',12],['#3BB273','#1F7247',9],['#5BC0EB','#2A86AE',12],
+           ['#2F5DD3','#1A3790',10],['#8E5BD6','#5A2F9A',11],['#FF7EB6','#C9407C',9],['#A0693E','#6B4022',10],['#C9D3DE','#7E8A98',12]];
+function gearPath(cx, cy, ro, ri, n) { const p = [], st = 2 * Math.PI / n;
+  for (let i = 0; i < n; i++) { const a = i * st - Math.PI / 2; for (const [da, r] of [[-.3, ri], [-.18, ro], [.18, ro], [.3, ri]]) { const g = a + da * st * 1.6; p.push((cx + r * Math.cos(g)).toFixed(1) + ',' + (cy + r * Math.sin(g)).toFixed(1)); } }
+  return 'M' + p.join(' L') + 'Z'; }
+let svg = '<circle cx="200" cy="200" r="196" fill="#FFF8EA" stroke="#E8A93A" stroke-width="6"/>';
+for (let i = 0; i < 60; i++) { const a = i * Math.PI / 30, r1 = i % 5 ? 186 : 178; svg += `<line x1="${200 + 192 * Math.cos(a)}" y1="${200 + 192 * Math.sin(a)}" x2="${200 + r1 * Math.cos(a)}" y2="${200 + r1 * Math.sin(a)}" stroke="#E8A93A" stroke-width="${i % 5 ? 1.5 : 3}"/>`; }
+svg += '<g id="gears">';
+G.forEach(([c, d, n], i) => { const a = (-90 + i * 36) * Math.PI / 180, x = 200 + 140 * Math.cos(a), y = 200 + 140 * Math.sin(a);
+  svg += `<g class="g"><path d="${gearPath(x, y, 36, 29, n)}" fill="${c}" stroke="${d}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="17" fill="${d}"/><circle cx="${x}" cy="${y}" r="6" fill="#fff"/></g>`; });
+svg += '</g><image href="../shared/tiktak.svg" x="160" y="150" width="80" height="100" opacity=".9"/>' +
+  '<rect id="hh" x="196" y="120" width="8" height="84" rx="4" fill="#1B2A4A" transform="rotate(-60)"/>' +
+  '<rect id="hm" x="198" y="78" width="4" height="126" rx="2" fill="#E5293F" transform="rotate(-25)"/><circle cx="200" cy="200" r="9" fill="#E8A93A"/>';
+$('#clock').innerHTML = svg;
+const setHands = (h, m) => { $('#hh').style.transform = `rotate(${h}deg)`; $('#hm').style.transform = `rotate(${m}deg)`; };
+
+/* ---------- кодовый замок ---------- */
+let entered = '', busy = false, skip = false;
+$('#skip').onclick = () => { skip = true; voice.pause(); voice.onended && voice.onended(); };
+$('#pad').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8, 9, '⌫', 0, '✓'].map(k => `<button data-k="${k}" class="${k === '✓' ? 'ok' : ''}">${k}</button>`).join('');
+function drawDigits() { [...$('#digits').children].forEach((el, i) => el.textContent = entered[i] || ''); }
+$('#pad').onclick = e => { const k = e.target.dataset.k; if (k === undefined || busy) return; audio(); tick(true);
+  if (k === '⌫') entered = entered.slice(0, -1); else if (k === '✓') check(); else if (entered.length < 3) entered += k;
+  drawDigits(); if (entered.length === 3 && k !== '✓' && k !== '⌫') setTimeout(check, 350); };
+async function check() {
+  if (busy || entered.length < 3) return;
+  if (entered !== CODE) { $('#digits').classList.add('bad'); setTimeout(() => $('#digits').classList.remove('bad'), 450);
+    busy = true; await say('wrong'); entered = ''; drawDigits(); busy = false; return; }
+  busy = true; chord(); await win();
+}
+
+async function win() {
+  $('#lock').style.display = 'none';
+  await say('start');
+  $('#clock').classList.add('run');
+  for (let i = 0; i < 8; i++) { tick(i % 2); await sleep(250); }
+  setHands(-30 + 360, -30 + 720);
+  say('midnight'); for (let i = 0; i < 16; i++) { tick(i % 2); await sleep(250); }
+  setHands(360, 720);
+  await sleep(1200);
+  for (let i = 1; i <= 12; i++) { bell(); $('#clock').classList.remove('ring'); void $('#clock').offsetWidth; $('#clock').classList.add('ring');
+    $('#sub').textContent = '🔔 ' + i; await sleep(skip ? 120 : 1300); }
+  skip = false; fireworks();
+  await say('thanks');
+  const th = $('#thanks'); th.hidden = false;
+  const who = [['elisey', 'Елисей'], ['antosha', 'Антоша'], ['sima', 'Сима'], noUlya ? ['mama', 'Мама'] : ['ulya', 'Уля']];
+  for (const [id, nm] of who) { th.innerHTML = `<img src="../st04/img/${id}.jpg" alt=""><b>${nm}</b>`; chord(); await say('t_' + id); await sleep(300); }
+  th.innerHTML = `<div style="display:flex;gap:10px"><img src="../st04/img/mama.jpg" alt="" style="width:120px;height:120px"><img src="../st04/img/papa.jpg" alt="" style="width:120px;height:120px"></div><b>Мама и папа</b>`;
+  await say('t_parents');
+  $('#sc-main').classList.remove('on'); $('#sc-end').classList.add('on'); $('#codeShow').textContent = CODE;
+  await say('chest');
+}
+$('#go').onclick = async () => { audio(); $('#sc-start').classList.remove('on'); $('#sc-main').classList.add('on'); setHands(-60, -25); await say('intro'); };
+$('#again').onclick = async () => { $('#sc-end').classList.remove('on'); $('#sc-main').classList.add('on'); $('#thanks').hidden = true;
+  setHands(-60, -25); await sleep(300); for (let i = 1; i <= 12; i++) { bell(); await sleep(1300); } $('#sc-main').classList.remove('on'); $('#sc-end').classList.add('on'); };
+Object.keys(LINES).forEach(k => { const a = new Audio(); a.preload = 'auto'; a.src = `audio/${k}.mp3`; });
+</script>
+</body>
+</html>
