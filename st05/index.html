@@ -168,8 +168,8 @@ const sfx = {
 /* ---------- стена с алфавитом ---------- */
 const ABC = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ';
 const ROWS = [9, 8, 8, 8];
-const COLORS = { red: '#ff3b3b', yellow: '#ffd23f', blue: '#3b8bff', green: '#3bd16f', pink: '#ff6ad5' };
-const CYCLE = ['red', 'yellow', 'blue', 'green', 'pink'];
+const COLORS = { red: '#ff3b3b', yellow: '#ffd23f', blue: '#3b8bff', green: '#3bd16f', white: '#fff4d6' };
+const CYCLE = ['red', 'yellow', 'blue', 'green', 'white']; // каждого цвета 6-7 лампочек
 const wall = $('#wall'); const cells = {};
 let k = 0;
 ROWS.forEach((n, r) => {
@@ -177,7 +177,7 @@ ROWS.forEach((n, r) => {
   let d = 'M0 5'; for (let i = 0; i < n * 2; i++) d += ` Q${(i + .5) * 50 / n} ${i % 2 ? 0 : 12} ${(i + 1) * 50 / n} 5`;
   row.innerHTML = `<svg class="wire" viewBox="0 0 100 10" preserveAspectRatio="none"><path d="${d}" stroke="#1a1a12" stroke-width="1.2" fill="none" vector-effect="non-scaling-stroke"/></svg>`;
   for (let i = 0; i < n; i++, k++) {
-    const ch = ABC[k], col = CYCLE[(k * 3 + r) % 5];
+    const ch = ABC[k], col = CYCLE[k % 5];
     const c = document.createElement('div'); c.className = 'cell'; c.dataset.ch = ch; c.dataset.col = col;
     c.style.setProperty('--c', COLORS[col]); c.style.setProperty('--r', `${(Math.random() * 14 - 7).toFixed(1)}deg`);
     c.innerHTML = `<div class="bulb"></div><b>${ch}</b>`; row.appendChild(c); cells[ch] = c;
@@ -219,6 +219,7 @@ async function roundE() {
     if (skip) break;
     off();
     const mine = shuffle(all.filter(c => c.dataset.col === col)).slice(0, n);
+    if (mine.length !== n) console.error('мало лампочек цвета', col);
     const others = shuffle(all.filter(c => c.dataset.col !== col)).slice(0, 3);
     [...mine, ...others].forEach(c => c.classList.add('on')); sfx.buzz();
     nums.innerHTML = Array.from({ length: 10 }, (_, i) => `<button>${i + 1}</button>`).join('');
