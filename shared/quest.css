@@ -21,7 +21,7 @@ body {
 /* падающий снег (canvas#snow) */
 #snow { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
 
-/* большая круглая кнопка — «для Елисея» */
+/* большая круглая кнопка: «для Елисея» */
 .big-btn {
   width: 34vmin; height: 34vmin; max-width: 200px; max-height: 200px; border-radius: 50%;
   border: 6px solid var(--gold-l); background: radial-gradient(circle at 35% 30%, #ff5a6e, var(--red));
@@ -32,7 +32,7 @@ body {
 .big-btn svg { width: 45%; height: 45%; margin-left: 8%; }
 @keyframes pulse { 50% { transform: scale(1.07); } }
 
-/* Тик-Так «говорит» — покачивание */
+/* Тик-Так «говорит»: покачивание */
 .talking { animation: talk .5s ease-in-out infinite alternate; transform-origin: 50% 100%; }
 @keyframes talk { from { transform: rotate(-2deg) translateY(0); } to { transform: rotate(2deg) translateY(-6px); } }
 .bob { animation: bob 2.4s ease-in-out infinite; }

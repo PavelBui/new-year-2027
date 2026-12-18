@@ -173,7 +173,7 @@
 <script>
 const $ = s => document.querySelector(s);
 const params = new URLSearchParams(location.search);
-const noUlya = params.get('ulya') === '0';           // ?ulya=0 — если Ули не будет дома
+const noUlya = params.get('ulya') === '0';           // ?ulya=0: если Ули не будет дома
 if (noUlya) document.querySelectorAll('.ulya').forEach(e => e.remove());
 
 /* ---------- снег ---------- */
