@@ -20,9 +20,9 @@
   .prog i.ok { opacity: 1; background: var(--c); }
 
   main { flex: 1; min-height: 0; position: relative; display: flex; flex-direction: column; align-items: center;
-         justify-content: center; padding: 8px 14px; gap: 14px; }
+         overflow-y: auto; padding: 8px 14px; gap: 14px; }
   .screen { display: none; width: 100%; max-width: 520px; flex-direction: column; align-items: center; gap: 14px; }
-  .screen.on { display: flex; }
+  .screen.on { display: flex; margin: auto 0; }   /* по центру, но при нехватке места прокрутка, а не наезд на шапку */
 
   .who { font-family: "Pangolin"; font-size: clamp(18px, 5vw, 24px); display: flex; align-items: center; gap: 8px; }
   .who i { width: 34px; height: 34px; border-radius: 50%; background: var(--c); display: grid; place-items: center; }
@@ -81,6 +81,16 @@
   #sub { font-family: "Pangolin"; font-size: clamp(16px, 4.4vw, 21px); line-height: 1.3; padding-bottom: 6px; }
   #skip { position: fixed; right: 6px; bottom: 6px; z-index: 9; background: none; border: none; color: rgba(255,255,255,.25);
           font-size: 14px; cursor: pointer; }
+  /* невысокие экраны телефонов: всё должно помещаться без прокрутки */
+  .animals { max-width: min(420px, calc(100dvh - 330px)); min-width: 200px; }
+  @media (max-height: 760px) {
+    header { padding-top: 6px; } header h1 { font-size: 24px; } header small { font-size: 12px; }
+    main { gap: 8px; padding: 4px 12px; } .screen { gap: 8px; }
+    footer { min-height: 72px; padding-top: 2px; } footer img { width: 52px; } #sub { font-size: 15px; }
+    .btn { font-size: 18px; padding: 8px 20px; } .opt { padding: 8px 12px; font-size: 17px; } .opts { gap: 6px; }
+    .keys button { padding: 6px 0; } .word { min-height: 40px; font-size: 28px; }
+    .orch img { width: 40px; } .who { font-size: 17px; }
+  }
 </style>
 </head>
 <body>
