@@ -223,7 +223,7 @@ const INSTR = {
     const n = c.createBufferSource(), b = c.createBuffer(1, c.sampleRate * .15, c.sampleRate), ch = b.getChannelData(0);
     for (let i = 0; i < ch.length; i++) ch[i] = (Math.random() * 2 - 1) * (1 - i / ch.length);
     const ng = c.createGain(); ng.gain.value = .25; n.buffer = b; n.connect(ng).connect(dest()); n.start(t); },
-  // пёс: гитара (Karplus–Strong)
+  // пёс: гитара (Karplus-Strong)
   guitar(f, t, d) { const c = audio(); const len = Math.round(c.sampleRate / f), dur = Math.max(d, .6);
     const b = c.createBuffer(1, c.sampleRate * dur, c.sampleRate), ch = b.getChannelData(0);
     for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
