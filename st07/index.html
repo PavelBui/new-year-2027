@@ -230,19 +230,22 @@ const GCOL = ['#5BC0EB', '#3BB273', '#FFB21E', '#F28C28', '#E5293F'];
 $('#pad-race').innerHTML = [1, 2, 3, 4, 5].map(n => `<button class="garage" data-pts="${n}" style="--c:${GCOL[n - 1]}">${n}</button>`).join('')
   + `<button class="big miss" data-pts="0">Мимо гаражей</button>`;
 
-let busy = false;
+let busy = false, finished = false;
 async function attempt(pts, what) {
+  if (finished) return;
   const before = total();
   st.log.push({ who: st.who, pts, what, mode: st.mode }); save(); draw();
   $('#score').classList.remove('bump'); void $('#score').offsetWidth; if (pts) $('#score').classList.add('bump');
+  // победа проверяется сразу, даже если Тик-Так ещё комментирует прошлую попытку
+  if (total() >= GOAL) return finish();
   if (busy) return; busy = true;
   const t = total();
   if (st.mode === 'race') { sfx.engine(); if (pts) { sfx.crowd(); await say(pick(['c1', 'c2', 'c3', 'c4'])); } else { sfx.sad(); await say(pick(['m1', 'm2'])); } }
   else if (pts) { sfx.whistle(); sfx.crowd(true); await say(pick(['g1', 'g2', 'g3'])); }
   else { sfx.sad(); await say(what === 'вратарь поймал' ? 's1' : pick(['m1', 'm2'])); }
-  if (before < GOAL / 2 && t >= GOAL / 2 && t < GOAL) await say('half');
+  if (!finished && before < GOAL / 2 && t >= GOAL / 2 && total() < GOAL) await say('half');
   busy = false;
-  if (t >= GOAL) finish();
+  if (!finished && total() >= GOAL) finish();
 }
 $('#pad-race').onclick = e => { const b = e.target.closest('button'); if (!b) return; const p = +b.dataset.pts; attempt(p, p ? `гараж ${p}` : 'мимо'); };
 $('#pad-pen').onclick = e => { const b = e.target.closest('button'); if (!b) return; const p = +b.dataset.pts;
@@ -253,6 +256,7 @@ $('#t-race').onclick = () => mode('race');
 $('#t-pen').onclick = () => mode('pen');
 
 async function finish() {
+  if (finished) return; finished = true;
   $('#sc-end').classList.add('on'); $('#sc-game').classList.remove('on');
   sfx.win(); sfx.crowd(true); confetti(); draw();
   await say('win');
